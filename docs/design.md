@@ -187,8 +187,8 @@ zero.
 - **A board is another tool's HTML,** with its own scripts. It opens in a
   sandboxed frame, apart from the page around it. The build refuses a board that
   loads from another host.
-- **Releases** are built in CI, signed, with a bill of materials. `SECURITY.md`
-  comes before the first one.
+- **Releases** are built in CI, signed, with a bill of materials. A
+  vulnerability is reported in private ([`SECURITY.md`](../SECURITY.md)).
 
 ## 9. Technology
 

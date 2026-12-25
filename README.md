@@ -59,6 +59,12 @@ million problems. The boards are drawn by
 [dbt Charts](https://github.com/dbt-labs/dbt-charts) and the metrics are defined in dbt:
 EnlightenViz brings them together.
 
+## Contributing
+
+Ideas, questions and "this doesn't fit my project because..." are all welcome:
+[`CONTRIBUTING.md`](CONTRIBUTING.md) says how. For a vulnerability, please use
+[`SECURITY.md`](SECURITY.md).
+
 ## About
 
 Maintained by one person, with AI agents writing the code. The rules they follow are in
