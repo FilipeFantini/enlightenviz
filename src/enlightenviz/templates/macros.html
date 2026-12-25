@@ -1,2 +1,4 @@
 {# A state is said in words. Its mark and its colour only repeat it. #}
 {% macro state(name, text) %}<span class="state {{ name|replace(" ", "-") }}">{{ text }}</span>{% endmacro %}
+
+{% macro owned(owner) %}{{ owner.name }}{% if owner.email %}{{ " (" if owner.name }}{{ owner.email }}{{ ")" if owner.name }}{% endif %}{% endmacro %}

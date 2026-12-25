@@ -14,6 +14,12 @@ CATALOG = "https://schemas.getdbt.com/dbt/catalog/v1.json"
 
 
 @dataclass(frozen=True)
+class Owner:
+    name: str
+    email: str
+
+
+@dataclass(frozen=True)
 class Column:
     name: str
     type: str | None
@@ -31,6 +37,9 @@ class Table:
     parents: tuple[str, ...]
     # The file that declares it in the dbt project; None if a package does.
     path: PurePosixPath | None
+    owner: Owner | None
+    # As it was written, with dbt's references. Empty for a source and a seed.
+    sql: str
 
 
 @dataclass(frozen=True)
@@ -52,6 +61,7 @@ class Exposure:
     title: str
     description: str
     parents: tuple[str, ...]
+    owner: Owner | None
 
 
 @dataclass(frozen=True)
@@ -79,12 +89,17 @@ def read(target: Path) -> Dbt:
     checks += [_check(node) for node in unit_tests]
     tests = _column_tests(checks)
 
+    groups = {group["name"]: group["owner"] for group in manifest["groups"].values()}
     tables = {}
     for node in (*manifest["nodes"].values(), *manifest["sources"].values()):
         if node["resource_type"] in ("model", "seed", "snapshot", "source"):
             table_id = node["unique_id"]
             columns = _columns(node, types.get(table_id), tests.get(table_id, {}))
-            tables[table_id] = _table(node, columns, manifest["metadata"]["project_name"])
+            owner = _owner(
+                groups.get(node.get("group")) or node["config"].get("meta", {}).get("owner")
+            )
+            project = manifest["metadata"]["project_name"]
+            tables[table_id] = _table(node, columns, owner, project)
     exposures = {
         node["name"]: Exposure(
             id=node["unique_id"],
@@ -92,6 +107,7 @@ def read(target: Path) -> Dbt:
             title=node["label"] or node["name"],
             description=node["description"],
             parents=tuple(node["depends_on"]["nodes"]),
+            owner=_owner(node["owner"]),
         )
         for node in manifest["exposures"].values()
     }
@@ -158,7 +174,23 @@ def _columns(
     )
 
 
-def _table(node: Mapping[str, Any], columns: tuple[Column, ...], project: str) -> Table:
+def _owner(declared: object) -> Owner | None:
+    """Read who answers for a table: its group's owner, or the `owner` that many write in `meta`."""
+    if isinstance(declared, str):
+        declared = {"email" if "@" in declared else "name": declared}
+    if not isinstance(declared, dict):
+        return None
+    name, email = declared.get("name") or "", declared.get("email") or ""
+    emails = [email] if isinstance(email, str) else email
+    if "@" in name:
+        name, emails = "", [name, *emails]
+    email = ", ".join(address for address in emails if address)
+    return Owner(name, email) if name or email else None
+
+
+def _table(
+    node: Mapping[str, Any], columns: tuple[Column, ...], owner: Owner | None, project: str
+) -> Table:
     kind = node["resource_type"]
     is_source = kind == "source"
     ours = node["package_name"] == project
@@ -170,4 +202,6 @@ def _table(node: Mapping[str, Any], columns: tuple[Column, ...], project: str) -
         columns=columns,
         parents=() if is_source else tuple(node["depends_on"].get("nodes", ())),
         path=PurePosixPath(node["original_file_path"].replace("\\", "/")) if ours else None,
+        owner=owner,
+        sql=node["raw_code"].strip() if kind in {"model", "snapshot"} else "",
     )

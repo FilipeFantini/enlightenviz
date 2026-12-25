@@ -206,6 +206,35 @@ def test_two_tables_do_not_share_a_page(
     assert "would be the same page" in capsys.readouterr().err
 
 
+def test_emails_paths_and_sql_are_shown_only_when_asked_for(
+    project: DbtProject, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    node = project.manifest["nodes"]["model.shop.stg_invoices"]
+    node["config"]["meta"] = {"owner": {"name": "Ana", "email": "ana@x.test"}}
+    exposure = project.manifest["exposures"]["exposure.shop.revenue"]
+    exposure["owner"] = {"name": None, "email": "board@x.test"}
+    everything = b"".join
+    assert run(project, monkeypatch) == 0
+    silent = everything(contents(project.root / PUBLIC).values())
+    for text in (b"@x.test", b"models/finance", b"select 1"):
+        assert text not in silent
+    assert b"Owner: Ana" in silent
+
+    asked = project.config.read_text().replace(
+        "login = false", 'login = false\nshow = ["emails", "paths", "sql"]'
+    )
+    project.config.write_text(asked)
+    assert run(project, monkeypatch) == 0
+    table = (project.root / PUBLIC / "tables/stg_invoices.html").read_text()
+    for shown in ("Ana (ana@x.test)", "models/finance/stg_invoices.sql", "select 1"):
+        assert shown in table
+    assert "Owner: board@x.test" in (project.root / PUBLIC / "boards/revenue.html").read_text()
+    # This one reads a hidden table, and its SQL would say which.
+    table = (project.root / PUBLIC / "tables/fct_revenue.html").read_text()
+    assert "Left out: it names a table that this site does not show" in table
+    assert b"dim_employee" not in everything(contents(project.root / PUBLIC).values())
+
+
 def test_each_page_says_whether_it_should_be_behind_a_login(
     project: DbtProject, monkeypatch: pytest.MonkeyPatch
 ) -> None:

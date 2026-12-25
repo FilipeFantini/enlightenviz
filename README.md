@@ -81,6 +81,7 @@ dark = "renders/revenue_dark.html"     # optional, and so is `phone`
 output = "dist/public"
 login = false                          # true for a site that you put behind a login
 projects = ["finance"]
+show = ["paths", "sql"]                # optional; `emails` of the owners is the third
 ```
 
 Only the tables and sources under `paths` are published, and the sources they read. The

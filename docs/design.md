@@ -3,9 +3,9 @@
 **Status:** approved by the operator on 2026-12-25. A change to sections 3, 4 or 10 is a
 new decision of the operator's, not an edit.
 
-**Built so far,** from section 3: the pages of the boards and of the tables (without the
-owner), the lineage, the health, the choice of projects for each site, light and dark, `login` and `check`.
-**Not yet:** metrics, search, `show_sql`, the JSON next to the pages, and errors as JSON.
+**Built so far,** from section 3: the pages of the boards and of the tables, the lineage,
+the health, the choice of projects for each site, light and dark, `login` and `check`.
+**Not yet:** metrics, search, the JSON next to the pages, and errors as JSON.
 
 ## 1. What this is
 
@@ -152,8 +152,7 @@ enlightenviz build   -> dist/public/       to a public file host
   CSS of the page made for it, so outside that page it is black, here or anywhere else.
 - One board's file is about 750 KB, 420 KB compressed, mostly its fonts.
 
-The configuration. `show_sql` arrives with the slice that uses it, and until then the build
-refuses it, as it refuses any key it does not know:
+The configuration. The build refuses any key it does not know:
 
 ```toml
 title = "EnlightenViz"        # the name at the top of every page
@@ -181,7 +180,7 @@ projects = ["finance"]
 output = "dist/internal"
 login = true
 projects = "all"
-show_sql = true
+show = ["emails", "paths", "sql"]       # optional; none of the three otherwise
 ```
 
 Each drawing is named, not guessed: `dct render` writes `sales/revenue.yml` and
@@ -207,7 +206,8 @@ index lists every name in it.
 
 - **`login = false`:** only the listed projects. A table outside them does not
   appear in a page, in the lineage, in the search index or in the JSON. SQL,
-  file paths and owners' e-mails are left out unless asked for.
+  file paths and owners' e-mails are left out unless asked for, with `show`. Even then,
+  the SQL of a table that reads a hidden one is left out, because it names it.
 - **What belongs to a project** is the tables and sources declared under its `paths`, and
   the sources those tables read directly. Where a table reads one that is left out, the
   page says how many, and not which. A test written as a
