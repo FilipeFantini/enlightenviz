@@ -44,8 +44,8 @@ These live on GitHub, not in a file. They are listed so that a change to them is
 
 | Setting | State |
 |---|---|
-| Ruleset on `main` | Pull request and both required checks; no force push, no deletion, nobody bypasses it |
-| Merge | Squash only; the branch is deleted |
+| Ruleset on `main` | Pull request, both required checks, and review threads resolved; no force push, no deletion, nobody bypasses it |
+| Merge | Squash only, auto-merge allowed; the branch is deleted |
 | Secret scanning, push protection | On |
 | Dependabot | Alerts and security updates on; [weekly updates](.github/dependabot.yml) of the actions |
 | CodeQL default setup | On, for the workflows |
