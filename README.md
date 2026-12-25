@@ -81,7 +81,7 @@ output = "dist/public"
 projects = ["finance"]
 ```
 
-Only the tables under `paths` are published, and the sources they read. The
+Only the tables and sources under `paths` are published, and the sources they read. The
 [finance example](examples/finance) is a whole project, with a board in three versions.
 
 ## Not covered, yet

@@ -13,8 +13,8 @@ from statistics import mean
 Graph = Mapping[str, Collection[str]]
 
 MAX_BOXES = 40
-_BOX_HEIGHT, _ROW_GAP, _COLUMN_GAP, _MARGIN = 44, 18, 48, 12
-_LETTER, _PADDING, _MIN_WIDTH, _MAX_LETTERS = 7.6, 24, 96, 32
+_BOX_HEIGHT, _ROW_GAP, _COLUMN_GAP, _MARGIN = 44, 18, 36, 12
+_PADDING, _MIN_WIDTH, _MAX_LETTERS = 24, 96, 32
 
 
 @dataclass(frozen=True)
@@ -184,14 +184,19 @@ def _place(layout: list[list[_Spot]], labels: Mapping[str, str]) -> tuple[float,
     heights = [sum(s.height for s in column) + _ROW_GAP * (len(column) - 1) for column in layout]
     x: float = _MARGIN
     for column, height in zip(layout, heights, strict=True):
-        letters = max((len(shorten(labels[s.box])) for s in column if s.box), default=0)
-        width = max(_MIN_WIDTH, round(letters * _LETTER + _PADDING))
+        texts = [_text_width(shorten(labels[spot.box])) for spot in column if spot.box]
+        width = max(_MIN_WIDTH, round(max(texts, default=0) + _PADDING))
         y = _MARGIN + (max(heights) - height) / 2
         for spot in column:
             spot.x, spot.y, spot.width = x, y, width
             y += spot.height + _ROW_GAP
         x += width + _COLUMN_GAP
     return x - _COLUMN_GAP + _MARGIN, max(heights) + 2 * _MARGIN
+
+
+def _text_width(text: str) -> float:
+    """Guess the width in pixels. Measured in San Francisco at 13 px, bold: wider than most."""
+    return sum(10 if letter.isupper() or letter in "mw" else 7.2 for letter in text)
 
 
 def _curve(route: list[_Spot]) -> str:

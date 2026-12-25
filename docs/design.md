@@ -125,7 +125,7 @@ enlightenviz build   -> dist/public/       to a public file host
 - **Its size needs no script.** The board is one drawing, and its HTML declares width,
   height, background and the time it was drawn. The build writes the proportion in the
   CSS. At 375, 768 and 1440 px the board was not cut and got no scroll bar of its own.
-- **The build adds two lines to the board's file:** a policy that forbids it to load or send
+- **The build adds to the board's file** a policy that forbids it to load or send
   anything, and a script that returns to our page when the file is opened by its own
   address. Without the second, a board opened that way is free of the frame's limits.
 - **Dark and phone are other drawings,** because a drawing does not rearrange itself. A board
@@ -136,6 +136,10 @@ enlightenviz build   -> dist/public/       to a public file host
 - **A variant is not another board.** `dct exposures` writes one exposure per file, so the
   configuration says which files are the same board, or the lineage would show three.
 - `dct exposures` runs before `dbt docs generate`, or the manifest does not have the boards.
+- **A link inside a board does nothing:** the frame that stops a hostile board from opening
+  a window stops the reader too. Letting it open a new tab is a decision still to be made.
+- **A board must be whole on its own.** Lagom's Endurance board takes its colours from the
+  CSS of the page made for it, so outside that page it is black, here or anywhere else.
 - One board's file is about 750 KB, 420 KB compressed, mostly its fonts.
 
 The configuration. `login` and `show_sql` arrive with the slices that use them, and until
@@ -193,8 +197,8 @@ index lists every name in it.
 - **`login = false`:** only the listed projects. A table outside them does not
   appear in a page, in the lineage, in the search index or in the JSON. SQL,
   file paths and owners' e-mails are left out unless asked for.
-- **What belongs to a project** is the tables under its `paths`, and the sources they
-  read directly. Where a table reads one that is left out, the page says how many, and
+- **What belongs to a project** is the tables and sources declared under its `paths`, and
+  the sources those tables read directly. Where a table reads one that is left out, the page says how many, and
   not which. A board is what its author drew: the build does not look inside it.
 - **`login = true`:** the same build with what the operator chose to include,
   placed behind a proxy that asks who is there: Cloudflare Access, oauth2-proxy,

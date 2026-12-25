@@ -179,6 +179,24 @@ def test_the_boards_own_script_runs(browser: Browser) -> None:
     page.context.close()
 
 
+@pytest.mark.usefixtures("arrived")
+def test_a_click_on_a_link_leaves_the_board_in_place(browser: Browser, site: Path) -> None:
+    drawing = (site / "drawings/revenue.light.html").read_text()
+    link = f'href="{OTHER}/x"'
+    links = f'<a id="html" {link}>x</a><svg><a id="svg" {link}><text y="20">x</text></a></svg>'
+    (site / "drawings/linked.light.html").write_text(drawing.replace("<body>", "<body>" + links))
+    page_text = (site / "boards/revenue.html").read_text()
+    (site / "boards/linked.html").write_text(page_text.replace("revenue.light", "linked.light"))
+    for kind in ("#html", "#svg"):
+        page = browser.new_page(viewport={"width": 1440, "height": 900})
+        page.goto(f"{OURS}/boards/linked.html")
+        board = page.frame_locator("iframe.light")
+        board.locator(kind).click()
+        page.wait_for_timeout(500)
+        assert board.locator("[data-rendered-at]").count() == 1, kind
+        page.context.close()
+
+
 def test_every_page_is_whole_in_every_size(browser: Browser, site: Path) -> None:
     """No request leaves, nothing is refused by our own policy, and no page scrolls sideways."""
     pages = sorted(str(path.relative_to(BUILT)) for path in BUILT.rglob("*.html"))

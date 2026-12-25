@@ -70,8 +70,16 @@ def test_a_board_left_out_is_told_to_who_builds(
         project.exposure(name, ["model.shop.fct_revenue"])
     assert run(project, monkeypatch) == 0
     notes = capsys.readouterr().err
-    assert "`forgotten`" in notes
+    assert notes.count("leaves out boards that read its tables: forgotten.") == 2
     assert "revenue_dark" not in notes
+
+
+def test_a_source_that_no_table_reads_has_a_page_too(
+    project: DbtProject, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project.source("erp", "refunds", file="models/finance/sources.yml")
+    assert run(project, monkeypatch) == 0
+    assert (project.root / PUBLIC / "tables/erp.refunds.html").is_file()
 
 
 def test_every_link_leads_to_a_page(project: DbtProject, monkeypatch: pytest.MonkeyPatch) -> None:

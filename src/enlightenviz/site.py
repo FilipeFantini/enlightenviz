@@ -26,7 +26,7 @@ class Written:
     output: Path
     boards: int
     tables: int
-    notes: tuple[str, ...]
+    left_out: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -44,7 +44,8 @@ class _View:
     unseen: Mapping[str, int]
     # The address of each page from the root of the site, by table or exposure id.
     pages: Mapping[str, str]
-    notes: tuple[str, ...]
+    # Boards that read its tables and are not in it: for who builds, never for a page.
+    left_out: tuple[str, ...]
 
 
 def build(config: Config, dbt: Dbt) -> list[Written]:
@@ -70,14 +71,13 @@ def _view(site: Site, dbt: Dbt) -> _View:
         "boards": {exposure.id: exposure.name for exposure in exposures.values()},
     }
     used = {variant for p in site.projects for b in p.boards for variant in _stems(b)}
-    notes = tuple(
-        f"the board `{exposure.name}` reads tables of this site and is not in it. "
-        "To publish it, add it to a project as a [[project.board]]"
+    left_out = [
+        exposure.name
         for exposure in dbt.exposures.values()
         if exposure.name not in exposures
         and exposure.name not in used
         and shown.intersection(exposure.parents)
-    )
+    ]
     return _View(
         projects=site.projects,
         tables=tables,
@@ -87,7 +87,7 @@ def _view(site: Site, dbt: Dbt) -> _View:
         children={i: tuple(found) for i, found in children.items()},
         unseen=unseen,
         pages={i: page for d, names in files_of.items() for i, page in _addresses(d, names)},
-        notes=notes,
+        left_out=tuple(sorted(left_out)),
     )
 
 
@@ -96,7 +96,7 @@ def _stems(chosen: Board) -> list[str]:
 
 
 def _tables_of(project: Project, dbt: Dbt) -> tuple[str, ...]:
-    """The tables under the project's paths, and the sources they read."""
+    """The tables and sources declared under the project's paths, and the sources they read."""
     found: dict[str, None] = {}
     for path in project.paths:
         inside = [t for t in dbt.tables.values() if t.path and t.path.is_relative_to(path)]
@@ -158,7 +158,7 @@ def _write(config: Config, site: Site, dbt: Dbt) -> Written:
         if output.exists():
             output.rename(Path(temporary) / "old")
         new.rename(output)
-    return Written(output, len(view.exposures), len(view.tables), view.notes)
+    return Written(output, len(view.exposures), len(view.tables), view.left_out)
 
 
 def _pages(config: Config, view: _View, dbt: Dbt, new: Path) -> None:

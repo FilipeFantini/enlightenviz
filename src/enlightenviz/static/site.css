@@ -64,6 +64,7 @@ td p + p { margin-top: 6px; }
 
 .lineage { margin-top: 18px; background: var(--soft); border-radius: 8px; }
 .lineage svg { display: block; margin: auto; font: 13px system-ui, sans-serif; }
+@media (min-width: 1060px) { .lineage .fit { max-width: 100%; height: auto; } }
 .lineage path { fill: none; }
 .off { stroke: var(--off); stroke-width: 2; }
 .edge { stroke: #17152b; stroke-width: 6; }
