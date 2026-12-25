@@ -10,6 +10,7 @@ from enlightenviz.config import Board, Project, Site
 from enlightenviz.dbt import Check, Dbt, Exposure, Owner, Table
 from enlightenviz.errors import BuildError
 from enlightenviz.health import Health
+from enlightenviz.metrics import Metric
 
 
 @dataclass(frozen=True)
@@ -44,6 +45,11 @@ class View:
     unseen: Mapping[str, int]
     # The address of each page from the root of the site, by table or exposure id.
     pages: Mapping[str, str]
+    metrics: Mapping[str, Metric]
+    # Metric ids by project id, and by the id of each table behind them.
+    metrics_of: Mapping[str, tuple[str, ...]]
+    metrics_on: Mapping[str, tuple[str, ...]]
+    unseen_metrics: int
     # By table id. A test that also reads a table out of the site is only counted.
     checks: Mapping[str, tuple[Check, ...]]
     unseen_checks: int
@@ -71,9 +77,11 @@ def view(site: Site, dbt: Dbt, everything: Health) -> View:
         for parent in found:
             children[parent].append(item)
     unseen = {i: sum(p in dbt.tables and p not in shown for p in reads[i]) for i in reads}
+    metrics = _metrics(site, dbt, shown)
     files_of = {
         "tables": {table.id: table.name for table in tables.values()},
         "boards": {exposure.id: exposure.name for exposure in exposures.values()},
+        "metrics": {metric.id: metric.name for metric in metrics.values()},
     }
     used = {variant for p in site.projects for b in p.boards for variant in _stems(b)}
     left_out = [
@@ -104,6 +112,18 @@ def view(site: Site, dbt: Dbt, everything: Health) -> View:
         children={i: tuple(found) for i, found in children.items()},
         unseen=unseen,
         pages={i: page for d, names in files_of.items() for i, page in _addresses(d, names)},
+        metrics=metrics,
+        metrics_of={
+            p: _named(metrics, (m for m in metrics.values() if m.every_table.intersection(found)))
+            for p, found in tables_of.items()
+        },
+        metrics_on={
+            i: _named(metrics, (m for m in metrics.values() if i in m.every_table)) for i in shown
+        },
+        unseen_metrics=sum(
+            metric.id not in metrics and bool(metric.every_table & shown)
+            for metric in dbt.metrics.values()
+        ),
         checks=checks,
         unseen_checks=unseen_checks,
         health=seen,
@@ -189,6 +209,24 @@ def _tables_of(project: Project, dbt: Dbt) -> tuple[str, ...]:
             p for p in parents if p in dbt.tables and dbt.tables[p].kind == "source"
         )
     return tuple(sorted(found, key=lambda i: dbt.tables[i].name))
+
+
+def _metrics(site: Site, dbt: Dbt, shown: set[str]) -> dict[str, Metric]:
+    """Keep the metrics whose tables are all in the site. A metric needs no line of its own."""
+    known = frozenset().union(*(dbt.entities.get(table_id, frozenset()) for table_id in shown))
+    return {
+        metric.id: replace(
+            metric,
+            # A filter may name the key of a table that is not shown.
+            definition=metric.definition if "sql" in site.show and metric.entities <= known else "",
+        )
+        for metric in dbt.metrics.values()
+        if metric.every_table and metric.every_table <= shown
+    }
+
+
+def _named(metrics: Mapping[str, Metric], chosen: Iterable[Metric]) -> tuple[str, ...]:
+    return tuple(sorted((metric.id for metric in chosen), key=lambda i: metrics[i].title.lower()))
 
 
 def _allowed(table: Table, site: Site, dbt: Dbt, shown: set[str]) -> Table:

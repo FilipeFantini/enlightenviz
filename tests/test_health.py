@@ -88,12 +88,15 @@ def test_what_was_only_compiled_is_not_a_result(
     project: DbtProject, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """`dbt docs generate` writes "success" for every test, and runs none."""
+    project.catalog = None
     assert project.results is not None
     project.results["args"]["which"] = "generate"
     project.result(project.check("unique", [FCT], on=FCT, column="id"), "success")
     assert run(project, monkeypatch) == 0
     said = "dbt generate wrote run_results.json, and it runs no test"
-    assert said in capsys.readouterr().err
+    notes = capsys.readouterr().err
+    assert said in notes
+    assert "there is no catalog.json" in notes
     page = text(project, "health.html")
     assert said in page
     assert "ok" not in page.split()

@@ -72,6 +72,8 @@ class DbtProject:
             "exposures": {},
             "unit_tests": {},
             "groups": {},
+            "metrics": {},
+            "semantic_models": {},
         }
         self.results: dict[str, Any] | None = {
             "metadata": {

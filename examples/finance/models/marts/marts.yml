@@ -2,6 +2,9 @@ version: 2
 
 models:
   - name: fct_revenue
+    semantic_model:
+      enabled: true
+    agg_time_dimension: issued_on
     description: |
       One row per invoice issued, with its amount and whether it was paid.
 
@@ -9,9 +12,15 @@ models:
     columns:
       - name: invoice_id
         description: The number printed on the invoice. The primary key.
+        entity:
+          type: primary
+          name: invoice
         data_tests: [unique, not_null]
       - name: issued_on
         description: When the invoice was issued.
+        granularity: day
+        dimension:
+          type: time
       - name: revenue_month
         description: The first day of the month in which the invoice was issued.
       - name: product_line
@@ -24,5 +33,29 @@ models:
         data_tests: [not_null]
       - name: is_paid
         description: Whether the invoice was paid by the time of the export.
+        dimension:
+          type: categorical
+    metrics:
+      - name: revenue
+        label: Revenue
+        description: Everything invoiced, paid or not.
+        type: simple
+        agg: sum
+        expr: amount
+      - name: revenue_paid
+        label: Revenue paid
+        description: The part of the revenue that customers have paid.
+        type: simple
+        agg: sum
+        expr: amount
+        filter: "{{ Dimension('invoice__is_paid') }} = true"
   - name: agg_revenue_monthly
     description: Revenue and number of invoices by month.
+
+metrics:
+  - name: paid_share
+    label: Share paid
+    description: How much of what was invoiced has been paid.
+    type: ratio
+    numerator: revenue_paid
+    denominator: revenue

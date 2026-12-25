@@ -7,7 +7,9 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from enlightenviz import metrics
 from enlightenviz.errors import BuildError
+from enlightenviz.metrics import Metric
 
 MANIFEST = "https://schemas.getdbt.com/dbt/manifest/v12.json"
 CATALOG = "https://schemas.getdbt.com/dbt/catalog/v1.json"
@@ -69,6 +71,9 @@ class Dbt:
     tables: Mapping[str, Table]
     exposures: Mapping[str, Exposure]
     checks: tuple[Check, ...]
+    metrics: Mapping[str, Metric]
+    # The entities of each table: the keys that a metric's filter may name.
+    entities: Mapping[str, frozenset[str]]
     generated_at: str
     has_catalog: bool
 
@@ -100,20 +105,36 @@ def read(target: Path) -> Dbt:
             )
             project = manifest["metadata"]["project_name"]
             tables[table_id] = _table(node, columns, owner, project)
+    declared = metrics.read(manifest)
     exposures = {
         node["name"]: Exposure(
             id=node["unique_id"],
             name=node["name"],
             title=node["label"] or node["name"],
             description=node["description"],
-            parents=tuple(node["depends_on"]["nodes"]),
+            parents=tuple(_through_metrics(node["depends_on"]["nodes"], declared)),
             owner=_owner(node["owner"]),
         )
         for node in manifest["exposures"].values()
     }
     return Dbt(
-        tables, exposures, tuple(checks), manifest["metadata"]["generated_at"], catalog is not None
+        tables=tables,
+        exposures=exposures,
+        checks=tuple(checks),
+        metrics=declared,
+        entities=metrics.entities(manifest),
+        generated_at=manifest["metadata"]["generated_at"],
+        has_catalog=catalog is not None,
     )
+
+
+def _through_metrics(parents: Iterable[str], declared: Mapping[str, Metric]) -> Iterable[str]:
+    """A board may read a metric. For the lineage, that is to read the tables behind it."""
+    found: dict[str, None] = {}
+    for parent in parents:
+        tables = sorted(declared[parent].every_table) if parent in declared else [parent]
+        found |= dict.fromkeys(tables)
+    return found
 
 
 def load(path: Path, version: str) -> dict[str, Any] | None:
@@ -128,7 +149,7 @@ def load(path: Path, version: str) -> dict[str, Any] | None:
         raise BuildError(
             str(path),
             f"its version is `{found}`, and only `{version}` is tested",
-            "write it with dbt 1.8 or a later 1.x, or open an issue asking for this version",
+            "write it with dbt 1.8 or later, or open an issue asking for this version",
         )
     return dict(content)
 

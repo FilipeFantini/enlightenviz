@@ -84,6 +84,7 @@ def _pages(config: Config, view: View, dbt: Dbt, new: Path) -> None:
     names = {i: item.name for i, item in view.tables.items()}
     names |= {exposure.id: exposure.title for exposure in view.exposures.values()}
     boards = {exposure.id for exposure in view.exposures.values()}
+    kinds = {i: table.kind for i, table in view.tables.items()} | dict.fromkeys(boards, "board")
     for table in view.tables.values():
         drawing = lineage.draw(table.id, view.parents, view.children, names, boards)
         projects = [p for p in view.projects if table.id in view.tables_of[p.id]]
@@ -94,7 +95,11 @@ def _pages(config: Config, view: View, dbt: Dbt, new: Path) -> None:
             drawing=drawing,
             projects=projects,
             names=names,
+            kinds=kinds,
         )
+    if view.metrics:
+        page("metrics.html", "metrics.html")
+        _metrics(view, names, kinds, page)
     for project in view.projects:
         for chosen in project.boards:
             _board(chosen, project, view, new, page)
@@ -111,6 +116,28 @@ class _Page:
         root = "../" * address.count("/")
         html = self.templates.get_template(template).render(root=root, **values)
         path.write_text(html, encoding="utf-8")
+
+
+def _metrics(view: View, names: Mapping[str, str], kinds: Mapping[str, str], page: "_Page") -> None:
+    """Draw each metric at the end of the path of its tables."""
+    names = {**names, **{metric.id: metric.title for metric in view.metrics.values()}}
+    kinds = {**kinds, **dict.fromkeys(view.metrics, "metric")}
+    parents = {i: list(found) for i, found in view.parents.items()}
+    children = {i: list(found) for i, found in view.children.items()}
+    for metric in view.metrics.values():
+        parents[metric.id] = [i for i in (*metric.inputs, *metric.tables) if i in names]
+        for parent in parents[metric.id]:
+            children.setdefault(parent, []).append(metric.id)
+    for metric in view.metrics.values():
+        page(
+            "metric.html",
+            view.pages[metric.id],
+            metric=metric,
+            drawing=lineage.draw(metric.id, parents, children, names, ()),
+            projects=[p for p in view.projects if metric.id in view.metrics_of[p.id]],
+            names=names,
+            kinds=kinds,
+        )
 
 
 def _board(chosen: Board, project: Project, view: View, new: Path, page: "_Page") -> None:

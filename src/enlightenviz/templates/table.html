@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "lineage.html" import path %}
 {% from "macros.html" import owned, state %}
 {% set section = "tables" %}
 {% block title %}{{ table.name }}{% endblock %}
@@ -8,27 +9,10 @@
 {{ table.description|prose or "<p class=\"missing\">No description in dbt.</p>"|safe }}
 {% if table.owner or table.path %}<p class="missing">{% if table.owner %}Owner: {{ owned(table.owner) }}{% endif %}{{ " · " if table.owner and table.path }}{% if table.path %}<code>{{ table.path }}</code>{% endif %}</p>{% endif %}
 
-<div class="lineage" role="region" aria-label="Lineage of {{ table.name }}" tabindex="0">
-{# A drawing a little wider than the page shrinks to it; a much wider one would be unreadable, and scrolls. #}
-<svg{{ " class=\"fit\""|safe if drawing.width <= 1260 }} width="{{ "%g"|format(drawing.width) }}" height="{{ "%g"|format(drawing.height) }}" viewBox="0 0 {{ "%g %g"|format(drawing.width, drawing.height) }}" role="group" aria-label="What {{ table.name }} reads, on the left, and what reads it, on the right">
-{% for line in drawing.lines %}
-{% if line.lit %}
-<path class="edge" d="{{ line.path }}"/><path class="lit" d="{{ line.path }}"/>
-{% else %}
-<path class="off" d="{{ line.path }}"/>
-{% endif %}
-{% endfor %}
-{% for box in drawing.boxes %}
-{% set kind = "this table" if box.id == table.id else view.tables[box.id].kind if box.id in view.tables else "board" %}
-{% if box.id != table.id %}<a href="{{ root }}{{ view.pages[box.id] }}">{% endif %}
-<g class="box{{ " here" if box.id == table.id }}{{ " on" if box.lit }}" transform="translate({{ "%g %g"|format(box.x, box.y) }})"><title>{{ names[box.id] }}</title><rect width="{{ "%g"|format(box.width) }}" height="44" rx="6"/><text x="11" y="19">{{ box.label }}</text><text class="kind" x="11" y="35">{{ kind }}</text></g>
-{% if box.id != table.id %}</a>{% endif %}
-
-{% endfor %}
-</svg>
-</div>
-{% if drawing.hidden %}<p class="missing">{{ drawing.hidden }} more on this path, too far away to be drawn.</p>{% endif %}
+{{ path(drawing, table.id, "this table", names, kinds, root) }}
 {% if view.unseen[table.id] %}<p class="missing">It also reads {{ view.unseen[table.id] }} table{{ "s" if view.unseen[table.id] > 1 }} that this site does not show.</p>{% endif %}
+{% if view.metrics_on[table.id] %}<p>Metrics computed from it: {% for id in view.metrics_on[table.id] %}<a href="{{ root }}{{ view.pages[id] }}">{{ view.metrics[id].title }}</a>{{ ", " if not loop.last }}{% endfor %}</p>{% endif %}
+
 <h2>Columns</h2>
 {% if table.columns %}
 {% if not has_catalog %}<p class="missing">Without dbt's catalog.json, only the documented columns are here, and their types may be missing.</p>{% endif %}

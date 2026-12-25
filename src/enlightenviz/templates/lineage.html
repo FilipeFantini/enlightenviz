@@ -1,0 +1,22 @@
+{# The drawing of lineage.py. `this` is what the box of the page's own subject is called. #}
+{% macro path(drawing, subject, this, names, kinds, root) %}
+<div class="lineage" role="region" aria-label="Lineage of {{ names[subject] }}" tabindex="0">
+{# A drawing a little wider than the page shrinks to it; a much wider one would be unreadable, and scrolls. #}
+<svg{{ " class=\"fit\""|safe if drawing.width <= 1260 }} width="{{ "%g"|format(drawing.width) }}" height="{{ "%g"|format(drawing.height) }}" viewBox="0 0 {{ "%g %g"|format(drawing.width, drawing.height) }}" role="group" aria-label="What {{ names[subject] }} reads, on the left, and what reads it, on the right">
+{% for line in drawing.lines %}
+{% if line.lit %}
+<path class="edge" d="{{ line.path }}"/><path class="lit" d="{{ line.path }}"/>
+{% else %}
+<path class="off" d="{{ line.path }}"/>
+{% endif %}
+{% endfor %}
+{% for box in drawing.boxes %}
+{% if box.id != subject %}<a href="{{ root }}{{ view.pages[box.id] }}">{% endif %}
+<g class="box{{ " here" if box.id == subject }}{{ " on" if box.lit }}" transform="translate({{ "%g %g"|format(box.x, box.y) }})"><title>{{ names[box.id] }}</title><rect width="{{ "%g"|format(box.width) }}" height="44" rx="6"/><text x="11" y="19">{{ box.label }}</text><text class="kind" x="11" y="35">{{ this if box.id == subject else kinds[box.id] }}</text></g>
+{% if box.id != subject %}</a>{% endif %}
+
+{% endfor %}
+</svg>
+</div>
+{% if drawing.hidden %}<p class="missing">{{ drawing.hidden }} more on this path, too far away to be drawn.</p>{% endif %}
+{% endmacro %}

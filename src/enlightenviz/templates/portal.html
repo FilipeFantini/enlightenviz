@@ -17,6 +17,8 @@
 </ul>
 {% endif %}
 <p><a href="tables.html#{{ project.id }}">{{ view.tables_of[project.id]|length }} tables</a>
+{% if view.metrics_of[project.id] %}· <a href="metrics.html#{{ project.id }}">{{ view.metrics_of[project.id]|length }} metrics</a>{% endif %}
+
 {% if project.id in view.health_of %}{% set found = view.health_of[project.id] %}
 · <a href="health.html#{{ project.id }}">Health</a>: {{ state(found.state, found.headline) }}{% endif %}</p>
 </section>

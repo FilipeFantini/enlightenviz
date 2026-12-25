@@ -31,6 +31,12 @@ def _build(arguments: argparse.Namespace) -> int:
     known = dbt.read(settings.target)
     found = health.read(settings.target, settings.run_results)
     written = site.build(settings, known, found)
+    if not known.has_catalog:
+        print(
+            "note: the columns have no types, because there is no catalog.json. "
+            "`dbt docs generate` writes it; in dbt 2, with --write-catalog",
+            file=sys.stderr,
+        )
     if found.missing:
         print(f"note: the site has no test results: {found.missing}", file=sys.stderr)
     for result in written:

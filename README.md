@@ -4,13 +4,13 @@
 
 <p align="center"><b>Shed some light on your dbt project.</b></p>
 
-EnlightenViz puts the boards, tables, lineage and health of your dbt project in one static
-website, all with the same look. It reads the files that dbt already writes,
+EnlightenViz puts the boards, tables, metrics, lineage and health of your dbt project in one
+static website, all with the same look. It reads the files that dbt already writes,
 so the information is there, it's just in the dark.
 
-> **Status: early, and not released.** Boards, tables, lineage and health work
-> today. Metrics and search come next, and the configuration may
-> still change. The plan, and when I'd give up on it, is in the [design](docs/design.md).
+> **Status: early, and not released.** Boards, tables, metrics, lineage and health work
+> today. Search comes next, and the configuration may still change. The plan, and when
+> I'd give up on it, is in the [design](docs/design.md).
 
 <p align="center">
   <img src="docs/table-page.png" alt="A table's page: its description, its lineage from the source to the board, its columns with their types, and the result of each test" width="720">
@@ -52,8 +52,8 @@ dbt build, dbt docs generate, dct render     what you already run
 
 ## Try it
 
-You need Python 3.11 or later, and a project where `dbt docs generate` already ran. The
-boards are optional.
+You need Python 3.11 or later, and a project where `dbt docs generate` already ran (in
+dbt 2, with `--write-catalog`, or the columns have no types). The boards are optional.
 
 ```
 uv tool install git+https://github.com/FilipeFantini/enlightenviz
@@ -84,7 +84,8 @@ projects = ["finance"]
 show = ["paths", "sql"]                # optional; `emails` of the owners is the third
 ```
 
-Only the tables and sources under `paths` are published, and the sources they read. The
+Only the tables and sources under `paths` are published, with the sources they read and the
+metrics computed from them alone. The
 [finance example](examples/finance) is a whole project, with a board in three versions.
 
 **For a site behind a login,** write `login = true`, put your proxy in front, and then ask

@@ -1,0 +1,10 @@
+version: 2
+
+models:
+  - name: days
+    description: One row per day.
+    time_spine:
+      standard_granularity_column: day
+    columns:
+      - name: day
+        granularity: day
