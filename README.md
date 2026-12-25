@@ -4,16 +4,17 @@
 
 <p align="center"><b>Shed some light on your dbt project.</b></p>
 
-EnlightenViz is going to put your boards, tables, metrics, lineage and health in one
-static website, all with the same look. It reads the files that dbt already writes, so
-the information is there, it's just in the dark.
+EnlightenViz puts the boards and tables of your dbt project, and the lineage between them,
+in one static website, all with the same look. It reads the files that dbt already writes,
+so the information is there, it's just in the dark.
 
-> **Status: designed and approved, no code yet.** There is nothing to install today.
-> What comes first, and when I'd give up on it, is in the [design](docs/design.md).
+> **Status: early, and not released.** Boards, tables and lineage work today. Metrics,
+> health, search and the check of a login come next, and the configuration may still
+> change. The plan, and when I'd give up on it, is in the [design](docs/design.md).
 
 <p align="center">
-  <img src="docs/identity/page-mockup.png" alt="Mock-up of a table's page: its description, its lineage from the source to the board, and its columns" width="720">
-  <br><sub>A mock-up, not a screenshot.</sub>
+  <img src="docs/table-page.png" alt="A table's page: its description, its lineage from the source to the board, and its columns with their types and tests" width="720">
+  <br><sub>A page of the <a href="examples/finance">finance example</a>, with invented data.</sub>
 </p>
 
 ## Why
@@ -28,7 +29,7 @@ data platform, but it was tailor-made: it knows Lagom's projects and tools by na
 idea here is to have the same thing as a component, so any dbt project can use it by
 writing one configuration file.
 
-## How it will work
+## How it works
 
 ```
 dbt build, dbt docs generate, dct render     what you already run
@@ -43,10 +44,45 @@ dbt build, dbt docs generate, dct render     what you already run
 - **Nothing to leave on.** The result is plain files. There is no server, no database,
   and no query runs when someone opens a page.
 - **You choose who sees the light.** The same configuration can build a public site and
-  another one to go behind a login. The login belongs to the proxy in front (Cloudflare
-  Access or oauth2-proxy, for example), because files don't protect themselves.
+  another one to go behind a login, and the public one doesn't even name what it leaves
+  out. The login belongs to the proxy in front (Cloudflare Access or oauth2-proxy, for
+  example), because files don't protect themselves.
 - **Light on dependencies too.** Two at runtime, Jinja2 and MarkupSafe. That doesn't mean
   it will never have a vulnerability, but there is a lot less to keep an eye on.
+
+## Try it
+
+You need Python 3.11 or later, and a project where `dbt docs generate` already ran. The
+boards are optional.
+
+```
+uv tool install git+https://github.com/FilipeFantini/enlightenviz
+enlightenviz build
+```
+
+It reads an `enlightenviz.toml` like this one, at the root of your dbt project:
+
+```toml
+title = "Our data"
+
+[[project]]
+id = "finance"
+title = "Finance"
+question = "How much did we invoice, and how much is still to be paid?"
+paths = ["models/staging", "models/marts"]
+
+[[project.board]]
+name = "revenue"                       # the exposure that `dct exposures` wrote
+drawing = "renders/revenue.html"       # what `dct render --format html` drew
+dark = "renders/revenue_dark.html"     # optional, and so is `phone`
+
+[[site]]
+output = "dist/public"
+projects = ["finance"]
+```
+
+Only the tables under `paths` are published, and the sources they read. The
+[finance example](examples/finance) is a whole project, with a board in three versions.
 
 ## Not covered, yet
 

@@ -9,7 +9,7 @@ path, drawn as lineage with one route switched on.
 | [`logo.svg`](logo.svg) | The logo, and the favicon as it is |
 | [`banner.svg`](banner.svg) | The top of the README. The word "light" is the part that is lit |
 | [`social.png`](social.png) | 1280 × 640, for the repository's social preview |
-| [`page-mockup.html`](page-mockup.html) | The approved look of a table's page. Drawn by hand: nothing generated it. The names and the lineage are invented |
+| [`page-mockup.html`](page-mockup.html) | The look of a table's page as it was approved, before there was code. Drawn by hand: nothing generated it. The names and the lineage are invented |
 
 ## Colours
 

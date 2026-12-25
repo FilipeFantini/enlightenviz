@@ -1,0 +1,7 @@
+dist/
+logs/
+renders/
+target/
+*.duckdb
+.user.yml
+models/dbt_charts/

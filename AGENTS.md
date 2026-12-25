@@ -50,6 +50,8 @@ documents, pull requests, log messages.
 - Commits end with a `Co-Authored-By:` line naming the agent and model.
 - Builds and tests run in containers, with clearly named images and
   containers, removed when done. No toolchain is installed on the host.
+  [`dev/check.sh`](dev/check.sh) and [`dev/example.sh`](dev/example.sh) are what CI
+  runs: run both before a push.
 
 ## Explain the mechanism
 

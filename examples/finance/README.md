@@ -1,0 +1,14 @@
+# The finance example
+
+A small dbt project with invented invoices, one board, and the
+[`enlightenviz.toml`](enlightenviz.toml) that turns them into a site.
+
+[`dev/example.sh`](../../dev/example.sh) runs it from start to end in containers. The site
+stays in `dist/public`. To see it, serve that directory with any file server, such as
+`python -m http.server --directory examples/finance/dist/public`.
+
+| File | What it shows |
+|---|---|
+| [`build.sh`](build.sh) | What a project already runs. `dct exposures` comes before `dbt docs generate`, or dbt does not know the boards. |
+| [`charts/`](charts) | One board in three drawings (light, dark, phone), which share their queries. |
+| [`enlightenviz.toml`](enlightenviz.toml) | What is published. |

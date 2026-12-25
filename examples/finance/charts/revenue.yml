@@ -1,0 +1,5 @@
+extends: ./_revenue.yml
+rows:
+  - cols: [revenue, invoices, open]
+  - trend
+  - cols: [lines, countries]

@@ -1,0 +1,56 @@
+[project]
+name = "enlightenviz"
+version = "0.0.0"
+description = "Shed some light on your dbt project: one static website for its boards, tables and lineage."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = ["jinja2>=3.1.6"]
+
+[project.scripts]
+enlightenviz = "enlightenviz.cli:main"
+
+[project.urls]
+Repository = "https://github.com/FilipeFantini/enlightenviz"
+
+[dependency-groups]
+dev = ["mypy", "pytest", "pytest-cov", "ruff"]
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+  "COM812", # the formatter's
+  "CPY001", # the licence is one file
+  "D1",     # a docstring where it says something, not everywhere
+  "D203",   # conflicts with D211
+  "D213",   # conflicts with D212
+  "D401",   # a docstring may say what a thing is
+  "EM",     # an error's text next to its raise is easier to read
+  "TRY003", # the same
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[tool.ruff.lint.per-file-ignores]
+"src/enlightenviz/cli.py" = ["T201"] # a command prints
+"tests/*" = ["INP001", "PLR2004", "S101"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+exclude = ["^tests/browser/"] # its playwright is only in its own image
+
+[tool.pytest.ini_options]
+addopts = "--strict-markers"
+testpaths = ["tests"]
+norecursedirs = ["browser"]

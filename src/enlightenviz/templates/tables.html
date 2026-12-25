@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% set section = "tables" %}
+{% block title %}Tables{% endblock %}
+{% block content %}
+{% for project in view.projects %}
+<section id="{{ project.id }}">
+<h1>{{ project.title }}</h1>
+<div class="wide" role="region" aria-label="Tables of {{ project.title }}" tabindex="0">
+<table>
+<thead><tr><th scope="col">Table</th><th scope="col">Kind</th><th scope="col">Description</th></tr></thead>
+<tbody>
+{% for id in view.tables_of[project.id] %}
+{% set table = view.tables[id] %}
+<tr><th scope="row"><a href="{{ view.pages[id] }}">{{ table.name }}</a></th><td>{{ table.kind }}</td><td class="text">{{ table.description|prose }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+</section>
+{% endfor %}
+{% endblock %}

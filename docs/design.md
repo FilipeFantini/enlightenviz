@@ -1,7 +1,12 @@
 # Design — EnlightenViz
 
-**Status:** approved by the operator on 2026-12-25. Nothing in it is built yet. A
-change to sections 3, 4 or 10 is a new decision of the operator's, not an edit.
+**Status:** approved by the operator on 2026-12-25. A change to sections 3, 4 or 10 is a
+new decision of the operator's, not an edit.
+
+**Built so far,** from section 3: the pages of the boards and of the tables (without the
+owner), the lineage, the choice of projects for each site, light and dark. **Not yet:**
+metrics, health, search, `login` and `check`, the JSON next to the pages, and errors as
+JSON.
 
 ## 1. What this is
 
@@ -133,16 +138,24 @@ enlightenviz build   -> dist/public/       to a public file host
 - `dct exposures` runs before `dbt docs generate`, or the manifest does not have the boards.
 - One board's file is about 750 KB, 420 KB compressed, mostly its fonts.
 
-A sketch of the configuration, to be settled by the first slice:
+The configuration. `login` and `show_sql` arrive with the slices that use them, and until
+then the build refuses them, as it refuses any key it does not know:
 
 ```toml
 title = "EnlightenViz"        # the name at the top of every page
+target = "target"             # where dbt writes; this is the default
 
 [[project]]
 id = "finance"
 title = "Finance"
 question = "How much did we invoice, and how much is still to be paid?"
-models = "marts/finance"
+paths = ["models/staging", "models/marts"]
+
+[[project.board]]
+name = "revenue"                        # the exposure
+drawing = "renders/revenue.html"
+dark = "renders/revenue_dark.html"      # optional
+phone = "renders/revenue_phone.html"    # optional
 
 [[site]]
 output = "dist/public"
@@ -155,6 +168,13 @@ login = true
 projects = "all"
 show_sql = true
 ```
+
+Each drawing is named, not guessed: `dct render` writes `sales/revenue.yml` and
+`hr/revenue.yml` to the same `renders/revenue.html` unless it is told otherwise, and a
+guess would publish one under the other's name.
+
+A table's drawing of its lineage has only what is on a path through it. Over 40 boxes, the
+farthest are left out and the page says how many.
 
 ## 6. Built for agents
 
@@ -173,6 +193,9 @@ index lists every name in it.
 - **`login = false`:** only the listed projects. A table outside them does not
   appear in a page, in the lineage, in the search index or in the JSON. SQL,
   file paths and owners' e-mails are left out unless asked for.
+- **What belongs to a project** is the tables under its `paths`, and the sources they
+  read directly. Where a table reads one that is left out, the page says how many, and
+  not which. A board is what its author drew: the build does not look inside it.
 - **`login = true`:** the same build with what the operator chose to include,
   placed behind a proxy that asks who is there: Cloudflare Access, oauth2-proxy,
   or the host's own. **The files do not protect themselves.** Served without the

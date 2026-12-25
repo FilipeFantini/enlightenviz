@@ -1,0 +1,145 @@
+"""What dbt wrote: the tables, their columns and tests, and what reads them."""
+
+import json
+from collections import defaultdict
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path, PurePosixPath
+from typing import Any
+
+from enlightenviz.errors import BuildError
+
+MANIFEST = "https://schemas.getdbt.com/dbt/manifest/v12.json"
+CATALOG = "https://schemas.getdbt.com/dbt/catalog/v1.json"
+
+
+@dataclass(frozen=True)
+class Column:
+    name: str
+    type: str | None
+    description: str
+    tests: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Table:
+    id: str
+    name: str
+    kind: str
+    description: str
+    columns: tuple[Column, ...]
+    parents: tuple[str, ...]
+    # Where its file is in the dbt project; None for a source and for a package's table.
+    path: PurePosixPath | None
+
+
+@dataclass(frozen=True)
+class Exposure:
+    id: str
+    name: str
+    title: str
+    description: str
+    parents: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Dbt:
+    tables: Mapping[str, Table]
+    exposures: Mapping[str, Exposure]
+    generated_at: str
+    has_catalog: bool
+
+
+def read(target: Path) -> Dbt:
+    manifest_file, catalog_file = target / "manifest.json", target / "catalog.json"
+    manifest = _load(manifest_file, MANIFEST)
+    if manifest is None:
+        raise BuildError(
+            str(manifest_file),
+            "the file does not exist",
+            "run `dbt docs generate`, or set `target` to the directory where dbt writes",
+        )
+    catalog = _load(catalog_file, CATALOG)
+    types = {**catalog["nodes"], **catalog["sources"]} if catalog else {}
+    tests = _column_tests(manifest["nodes"])
+
+    tables = {}
+    for node in (*manifest["nodes"].values(), *manifest["sources"].values()):
+        if node["resource_type"] in ("model", "seed", "snapshot", "source"):
+            table_id = node["unique_id"]
+            columns = _columns(node, types.get(table_id), tests.get(table_id, {}))
+            tables[table_id] = _table(node, columns, manifest["metadata"]["project_name"])
+    exposures = {
+        node["name"]: Exposure(
+            id=node["unique_id"],
+            name=node["name"],
+            title=node["label"] or node["name"],
+            description=node["description"],
+            parents=tuple(node["depends_on"]["nodes"]),
+        )
+        for node in manifest["exposures"].values()
+    }
+    return Dbt(tables, exposures, manifest["metadata"]["generated_at"], catalog is not None)
+
+
+def _load(path: Path, version: str) -> dict[str, Any] | None:
+    try:
+        content = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    except ValueError as error:
+        raise BuildError(str(path), f"not valid JSON: {error}", "run dbt again") from None
+    found = content.get("metadata", {}).get("dbt_schema_version")
+    if found != version:
+        raise BuildError(
+            str(path),
+            f"its version is `{found}`, and only `{version}` is tested",
+            "write it with dbt 1.8 or a later 1.x, or open an issue asking for this version",
+        )
+    return dict(content)
+
+
+def _column_tests(nodes: Mapping[str, Any]) -> dict[str, dict[str, list[str]]]:
+    """Test names by table and by column, in lower case: a warehouse may change the case."""
+    found: dict[str, dict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
+    for node in nodes.values():
+        if node["resource_type"] == "test" and node.get("attached_node") and node["column_name"]:
+            metadata = node.get("test_metadata")
+            name = metadata["name"] if metadata else node["name"]
+            found[node["attached_node"]][node["column_name"].lower()].append(name)
+    return found
+
+
+def _columns(
+    node: Mapping[str, Any], cataloged: Mapping[str, Any] | None, tests: Mapping[str, list[str]]
+) -> tuple[Column, ...]:
+    """Join the warehouse's columns, in its order, and the documented ones it does not list."""
+    documented = {column["name"].lower(): column for column in node["columns"].values()}
+    real = sorted(cataloged["columns"].values(), key=lambda c: c["index"]) if cataloged else []
+    names = {column["name"].lower(): column["name"] for column in real}
+    names |= {key: column["name"] for key, column in documented.items() if key not in names}
+    types = {column["name"].lower(): column["type"] for column in real}
+    return tuple(
+        Column(
+            name=name,
+            type=types.get(key) or documented.get(key, {}).get("data_type"),
+            description=documented.get(key, {}).get("description", ""),
+            tests=tuple(sorted(tests.get(key, ()))),
+        )
+        for key, name in names.items()
+    )
+
+
+def _table(node: Mapping[str, Any], columns: tuple[Column, ...], project: str) -> Table:
+    kind = node["resource_type"]
+    is_source = kind == "source"
+    ours = not is_source and node["package_name"] == project
+    return Table(
+        id=node["unique_id"],
+        name=f"{node['source_name']}.{node['name']}" if is_source else node["name"],
+        kind=node["config"]["materialized"] if kind == "model" else kind,
+        description=node["description"],
+        columns=columns,
+        parents=() if is_source else tuple(node["depends_on"].get("nodes", ())),
+        path=PurePosixPath(node["original_file_path"].replace("\\", "/")) if ours else None,
+    )

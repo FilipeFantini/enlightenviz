@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{% block title %}{% endblock %} · {{ site_title }}</title>
+<link rel="icon" href="{{ root }}logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="{{ root }}site.css">
+{% block head %}{% endblock %}
+</head>
+<body>
+<a class="skip" href="#content">Skip to the content</a>
+<header><div>
+<a class="name" href="{{ root }}index.html"><img src="{{ root }}logo.svg" alt="" width="26" height="26">{{ site_title }}</a>
+<nav aria-label="Site">
+<a href="{{ root }}index.html"{% if section == "boards" %} aria-current="true"{% endif %}>Boards</a>
+<a href="{{ root }}tables.html"{% if section == "tables" %} aria-current="true"{% endif %}>Tables</a>
+</nav>
+</div></header>
+<main id="content">
+{% block content %}{% endblock %}
+</main>
+<footer>From the files dbt wrote on {{ generated_at }} UTC.</footer>
+</body>
+</html>

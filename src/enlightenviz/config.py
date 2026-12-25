@@ -1,0 +1,166 @@
+"""enlightenviz.toml: what to publish, and where dbt left its files."""
+
+import re
+import tomllib
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path, PurePosixPath
+from typing import Any
+
+from enlightenviz.errors import BuildError
+
+
+@dataclass(frozen=True)
+class Board:
+    name: str
+    drawing: Path
+    dark: Path | None
+    phone: Path | None
+
+
+@dataclass(frozen=True)
+class Project:
+    id: str
+    title: str
+    question: str
+    paths: tuple[PurePosixPath, ...]
+    boards: tuple[Board, ...]
+
+
+@dataclass(frozen=True)
+class Site:
+    output: Path
+    projects: tuple[Project, ...]
+
+
+@dataclass(frozen=True)
+class Config:
+    title: str
+    target: Path
+    sites: tuple[Site, ...]
+
+
+class _Table:
+    """One TOML table. It checks each key's type, and refuses a key nobody read."""
+
+    def __init__(self, where: str, values: Mapping[str, Any]) -> None:
+        self.where = where
+        self._values = dict(values)
+
+    def text(self, key: str, default: str | None = None) -> str:
+        value = self._values.pop(key, default)
+        if not isinstance(value, str) or not value.strip():
+            raise BuildError(self.where, f"`{key}` must be a text", f'write {key} = "..."')
+        return value
+
+    def optional_text(self, key: str) -> str | None:
+        return self.text(key) if key in self._values else None
+
+    def texts(self, key: str) -> tuple[str, ...]:
+        value = self._values.pop(key, None)
+        if not isinstance(value, list) or not value or not all(isinstance(v, str) for v in value):
+            raise BuildError(
+                self.where, f"`{key}` must be a list of texts", f'write {key} = ["..."]'
+            )
+        return tuple(value)
+
+    def tables(self, key: str, *, required: bool) -> list["_Table"]:
+        value = self._values.pop(key, [])
+        if not isinstance(value, list) or not all(isinstance(v, dict) for v in value):
+            raise BuildError(self.where, f"`{key}` must be a table", f"write [[{key}]]")
+        if required and not value:
+            raise BuildError(self.where, f"there is no `{key}`", f"add a [[{key}]]")
+        return [_Table(f"{self.where}: {key} {n}", v) for n, v in enumerate(value, 1)]
+
+    def done(self) -> None:
+        if self._values:
+            unknown = ", ".join(f"`{key}`" for key in sorted(self._values))
+            raise BuildError(self.where, f"unknown key {unknown}", "remove it, or check its name")
+
+
+def load(path: Path) -> Config:
+    try:
+        values = tomllib.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise BuildError(
+            str(path), "the file does not exist", "create it, or name another with --config"
+        ) from None
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as error:
+        raise BuildError(str(path), f"not valid TOML: {error}", "correct that line") from None
+
+    root = path.parent
+    top = _Table(str(path), values)
+    title = top.text("title", "EnlightenViz")
+    target = root / top.text("target", "target")
+    projects = [_project(table, root) for table in top.tables("project", required=True)]
+    _refuse_repeated(str(path), "project id", [project.id for project in projects])
+    boards = [board.name for project in projects for board in project.boards]
+    _refuse_repeated(str(path), "board", boards)
+    by_id = {project.id: project for project in projects}
+    sites = [_site(table, root, by_id) for table in top.tables("site", required=True)]
+    _refuse_nested(str(path), [site.output for site in sites])
+    top.done()
+    return Config(title, target, tuple(sites))
+
+
+def _project(table: _Table, root: Path) -> Project:
+    project_id = table.text("id")
+    if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", project_id):
+        raise BuildError(
+            table.where, f"the id `{project_id}` is used in addresses", "use a-z, 0-9 and hyphens"
+        )
+    project = Project(
+        id=project_id,
+        title=table.text("title"),
+        question=table.text("question"),
+        paths=tuple(PurePosixPath(path) for path in table.texts("paths")),
+        boards=tuple(_board(board, root) for board in table.tables("board", required=False)),
+    )
+    table.done()
+    return project
+
+
+def _board(table: _Table, root: Path) -> Board:
+    dark, phone = table.optional_text("dark"), table.optional_text("phone")
+    board = Board(
+        name=table.text("name"),
+        drawing=root / table.text("drawing"),
+        dark=root / dark if dark else None,
+        phone=root / phone if phone else None,
+    )
+    table.done()
+    return board
+
+
+def _site(table: _Table, root: Path, projects: Mapping[str, Project]) -> Site:
+    output = root / table.text("output")
+    chosen = table.texts("projects")
+    _refuse_repeated(table.where, "project", list(chosen))
+    for project_id in chosen:
+        if project_id not in projects:
+            raise BuildError(
+                table.where,
+                f"there is no project `{project_id}`",
+                f"use one of: {', '.join(projects)}",
+            )
+    table.done()
+    return Site(output, tuple(projects[project_id] for project_id in chosen))
+
+
+def _refuse_repeated(where: str, what: str, names: list[str]) -> None:
+    for name in names:
+        if names.count(name) > 1:
+            raise BuildError(where, f"the {what} `{name}` appears twice", "keep one")
+
+
+def _refuse_nested(where: str, outputs: list[Path]) -> None:
+    """Building one site must not delete, or publish, another."""
+    resolved = [output.resolve() for output in outputs]
+    for n, one in enumerate(resolved):
+        for other in resolved[n + 1 :]:
+            if one.is_relative_to(other) or other.is_relative_to(one):
+                raise BuildError(
+                    where,
+                    f"the outputs `{one}` and `{other}` share a directory",
+                    "give each site its own",
+                )

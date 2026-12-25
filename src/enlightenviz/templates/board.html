@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% set section = "boards" %}
+{% block title %}{{ exposure.title }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ slug }}.css">{% endblock %}
+{% block content %}
+<div class="about">
+<span><a href="{{ root }}index.html#{{ project.id }}">{{ project.title }}</a></span>
+{% set reads = view.parents[exposure.id] %}
+{% if reads %}<span>Reads {% for id in reads %}<a href="{{ root }}{{ view.pages[id] }}">{{ view.tables[id].name }}</a>{{ ", " if not loop.last }}{% endfor %}</span>{% endif %}
+{% if view.unseen[exposure.id] %}<span>{{ "And" if reads else "Reads" }} {{ view.unseen[exposure.id] }} table{{ "s" if view.unseen[exposure.id] > 1 }} that this site does not show</span>{% endif %}
+<span>Drawn {{ frames.light.drawn_at.strftime("%Y-%m-%d %H:%M") }} {{ frames.light.drawn_at.tzname() }}</span>
+</div>
+<div class="board">
+{% for name in frames %}
+<iframe class="{{ name }}" src="{{ root }}drawings/{{ slug }}.{{ name }}.html" title="{{ exposure.title }}" sandbox="allow-scripts" loading="lazy"></iframe>
+{% endfor %}
+</div>
+{% endblock %}
