@@ -112,6 +112,27 @@ enlightenviz build   -> dist/public/       to a public file host
 - The lineage is laid out during the build and written as SVG, so the page needs
   no graph library.
 
+**How a board enters the page.** Tried on 2026-12-25 with a board drawn by dbt Charts
+1.0.0, in Chromium 149, Firefox 151 and WebKit 26.5, with the network closed:
+
+- **It opens in an `iframe`,** a page inside the page, with `sandbox="allow-scripts"`: its
+  scripts run, so the tooltips work, and the browser treats it as a stranger to our site.
+- **Its size needs no script.** The board is one drawing, and its HTML declares width,
+  height, background and the time it was drawn. The build writes the proportion in the
+  CSS. At 375, 768 and 1440 px the board was not cut and got no scroll bar of its own.
+- **The build adds two lines to the board's file:** a policy that forbids it to load or send
+  anything, and a script that returns to our page when the file is opened by its own
+  address. Without the second, a board opened that way is free of the frame's limits.
+- **Dark and phone are other drawings,** because a drawing does not rearrange itself. A board
+  1012 px wide shows its 11 px text at under 4 px on a phone. In dbt Charts the variant is
+  a short file that `extends` the board. The browser loads only the one it shows. Without
+  a phone variant the board keeps its size and scrolls sideways; without a dark one it
+  stays light.
+- **A variant is not another board.** `dct exposures` writes one exposure per file, so the
+  configuration says which files are the same board, or the lineage would show three.
+- `dct exposures` runs before `dbt docs generate`, or the manifest does not have the boards.
+- One board's file is about 750 KB, 420 KB compressed, mostly its fonts.
+
 A sketch of the configuration, to be settled by the first slice:
 
 ```toml
@@ -185,8 +206,9 @@ zero.
 - **A strict content security policy** on our pages: scripts, styles, fonts and
   images only from the site's own files, none inline.
 - **A board is another tool's HTML,** with its own scripts. It opens in a
-  sandboxed frame, apart from the page around it. The build refuses a board that
-  loads from another host.
+  sandboxed frame, under a policy that lets it load and send nothing (section 5).
+  A board written to attack the page could not read it, its cookies or its storage,
+  fetch from it or from another host, open a window, or take the reader elsewhere.
 - **Releases** are built in CI, signed, with a bill of materials. A
   vulnerability is reported in private ([`SECURITY.md`](../SECURITY.md)).
 
@@ -236,8 +258,11 @@ component of Lagom and gets fixes only.
   `manifest.json` for compatibility. Reading Parquet would need a heavy package.
 - **dbt Charts moves fast** and accepts no outside contribution. Reading only its
   output limits what can break.
-- **A board in a frame** may look foreign and has a height to be fitted. The
-  first slice tests this before anything else is built on it.
+- **A board in a frame** was the largest risk, and it was tried first (section 5). It
+  fits. What remains is its look: a board has its own typeface and margins, and only
+  its author can change them. The other part of the risk is that the build reads what
+  dbt Charts declares in its HTML, which is not a promised format: when a declaration
+  is missing, the build stops.
 - **A private site is published without its proxy.** `check` finds it only if it
   is run.
 - **One maintainer.** Stated in the README until it stops being true.
