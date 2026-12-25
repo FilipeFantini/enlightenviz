@@ -30,6 +30,7 @@ class Project:
 @dataclass(frozen=True)
 class Site:
     output: Path
+    login: bool
     projects: tuple[Project, ...]
 
 
@@ -57,6 +58,12 @@ class _Table:
     def optional_text(self, key: str) -> str | None:
         return self.text(key) if key in self._values else None
 
+    def yes_or_no(self, key: str) -> bool:
+        value = self._values.pop(key, None)
+        if not isinstance(value, bool):
+            raise BuildError(self.where, f"`{key}` must be true or false", f"write {key} = true")
+        return value
+
     def texts(self, key: str) -> tuple[str, ...]:
         value = self._values.pop(key, None)
         if not isinstance(value, list) or not value or not all(isinstance(v, str) for v in value):
@@ -64,6 +71,10 @@ class _Table:
                 self.where, f"`{key}` must be a list of texts", f'write {key} = ["..."]'
             )
         return tuple(value)
+
+    def texts_or(self, key: str, word: str) -> tuple[str, ...] | str:
+        """Read a list of texts, or the one word that may take its place."""
+        return self.text(key) if self._values.get(key) == word else self.texts(key)
 
     def tables(self, key: str, *, required: bool) -> list["_Table"]:
         value = self._values.pop(key, [])
@@ -135,8 +146,16 @@ def _board(table: _Table, root: Path) -> Board:
 
 
 def _site(table: _Table, root: Path, projects: Mapping[str, Project]) -> Site:
-    output = root / table.text("output")
-    chosen = table.texts("projects")
+    output, login = root / table.text("output"), table.yes_or_no("login")
+    chosen = table.texts_or("projects", "all")
+    if isinstance(chosen, str):
+        if not login:
+            raise BuildError(
+                table.where,
+                "a site without a login cannot take `all`: a project added later would be public",
+                f"name the ones to publish, among: {', '.join(projects)}",
+            )
+        chosen = tuple(projects)
     _refuse_repeated(table.where, "project", list(chosen))
     for project_id in chosen:
         if project_id not in projects:
@@ -146,7 +165,7 @@ def _site(table: _Table, root: Path, projects: Mapping[str, Project]) -> Site:
                 f"use one of: {', '.join(projects)}",
             )
     table.done()
-    return Site(output, tuple(projects[project_id] for project_id in chosen))
+    return Site(output, login, tuple(projects[project_id] for project_id in chosen))
 
 
 def _refuse_repeated(where: str, what: str, names: list[str]) -> None:

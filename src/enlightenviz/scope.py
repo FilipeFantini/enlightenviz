@@ -31,6 +31,7 @@ class ProjectHealth:
 
 @dataclass(frozen=True)
 class View:
+    login: bool
     projects: tuple[Project, ...]
     tables: Mapping[str, Table]
     # Table ids by project id.
@@ -90,6 +91,7 @@ def view(site: Site, dbt: Dbt, everything: Health) -> View:
     if seen.results or seen.freshness:
         health_of = {p: _project_health(found, checks, seen) for p, found in tables_of.items()}
     return View(
+        login=site.login,
         projects=site.projects,
         tables=tables,
         tables_of=tables_of,

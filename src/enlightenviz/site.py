@@ -12,7 +12,7 @@ from pathlib import Path
 from jinja2 import Environment, PackageLoader, StrictUndefined
 from markupsafe import Markup, escape
 
-from enlightenviz import board, lineage, scope
+from enlightenviz import board, check, lineage, scope
 from enlightenviz.config import Board, Config, Project, Site
 from enlightenviz.dbt import Dbt
 from enlightenviz.errors import BuildError
@@ -26,6 +26,7 @@ _MARK = ".enlightenviz"
 @dataclass(frozen=True)
 class Written:
     output: Path
+    login: bool
     boards: int
     tables: int
     left_out: tuple[str, ...]
@@ -53,7 +54,7 @@ def _write(config: Config, site: Site, dbt: Dbt, health: Health) -> Written:
         if output.exists():
             output.rename(Path(temporary) / "old")
         new.rename(output)
-    return Written(output, len(view.exposures), len(view.tables), view.left_out)
+    return Written(output, site.login, len(view.exposures), len(view.tables), view.left_out)
 
 
 def _pages(config: Config, view: View, dbt: Dbt, new: Path) -> None:
@@ -72,6 +73,7 @@ def _pages(config: Config, view: View, dbt: Dbt, new: Path) -> None:
         "site_title": config.title,
         "view": view,
         "has_catalog": dbt.has_catalog,
+        "generator": Markup(check.generator(login=view.login)),  # noqa: S704
         "generated_at": dbt.generated_at[:16].replace("T", " "),
     }
 
@@ -120,7 +122,8 @@ def _board(chosen: Board, project: Project, view: View, new: Path, page: "_Page"
     frames = {name: board.read(path) for name, path in variants.items() if path}
     for name, drawing in frames.items():
         (new / "drawings" / f"{slug}.{name}.html").write_text(
-            board.isolated(drawing, f"../{address}"), encoding="utf-8"
+            board.isolated(drawing, f"../{address}", check.generator(login=view.login)),
+            encoding="utf-8",
         )
     (new / "boards").mkdir(exist_ok=True)
     (new / "boards" / f"{slug}.css").write_text(_frame_css(frames), encoding="utf-8")

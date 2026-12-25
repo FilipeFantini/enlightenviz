@@ -44,11 +44,13 @@ drawing = "renders/salaries.html"
 
 [[site]]
 output = "dist/public"
+login = false
 projects = ["finance"]
 
 [[site]]
 output = "dist/internal"
-projects = ["finance", "people"]
+login = true
+projects = "all"
 """
 
 
