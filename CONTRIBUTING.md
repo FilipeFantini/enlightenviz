@@ -55,3 +55,4 @@ These live on GitHub, not in a file. They are listed so that a change to them is
 | CodeQL default setup | On, for the workflows |
 | Private vulnerability reporting | On |
 | Actions | Pinned by full commit; the token only reads, except that `agent review` comments on pull requests; a run from any outside contributor waits for approval, except `agent review`, which stops at a fork |
+| Actions policy | `pull_request_target`, which GitHub blocks in public repositories, is allowed for `agent-review.yml` alone |
