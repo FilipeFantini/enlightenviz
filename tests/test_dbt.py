@@ -13,18 +13,9 @@ def add_orders(project: DbtProject) -> None:
         "id": {"name": "id", "description": "The key.", "data_type": None},
         "gone": {"name": "gone", "description": "Not in the warehouse.", "data_type": "int"},
     }
-    for name, column, metadata in (
-        ("unique_id", "id", {"name": "unique"}),
-        ("my_own", "id", None),
-        ("whole_table", None, {"name": "equal_rowcount"}),
-    ):
-        project.manifest["nodes"][f"test.shop.{name}"] = {
-            "name": name,
-            "resource_type": "test",
-            "attached_node": ORDERS,
-            "column_name": column,
-            "test_metadata": metadata,
-        }
+    project.check("unique", [ORDERS], on=ORDERS, column="id")
+    project.check("my_own", [ORDERS], on=ORDERS, column="id")
+    project.check("equal_rowcount", [ORDERS], on=ORDERS)
     assert project.catalog is not None
     project.catalog["nodes"][ORDERS] = {
         "columns": {

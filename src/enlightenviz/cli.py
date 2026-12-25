@@ -2,7 +2,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from enlightenviz import config, dbt, site
+from enlightenviz import config, dbt, health, site
 from enlightenviz.errors import BuildError
 
 
@@ -14,10 +14,13 @@ def main() -> int:
     arguments = parser.parse_args()
     try:
         settings = config.load(arguments.config)
-        written = site.build(settings, dbt.read(settings.target))
+        found = health.read(settings.target, settings.run_results)
+        written = site.build(settings, dbt.read(settings.target), found)
     except BuildError as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
+    if found.missing:
+        print(f"note: the site has no test results: {found.missing}", file=sys.stderr)
     for result in written:
         print(f"{result.output}: boards {result.boards}, tables {result.tables}")
         if result.left_out:

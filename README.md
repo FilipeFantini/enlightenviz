@@ -4,16 +4,16 @@
 
 <p align="center"><b>Shed some light on your dbt project.</b></p>
 
-EnlightenViz puts the boards and tables of your dbt project, and the lineage between them,
-in one static website, all with the same look. It reads the files that dbt already writes,
+EnlightenViz puts the boards, tables, lineage and health of your dbt project in one static
+website, all with the same look. It reads the files that dbt already writes,
 so the information is there, it's just in the dark.
 
-> **Status: early, and not released.** Boards, tables and lineage work today. Metrics,
-> health, search and the check of a login come next, and the configuration may still
-> change. The plan, and when I'd give up on it, is in the [design](docs/design.md).
+> **Status: early, and not released.** Boards, tables, lineage and health work
+> today. Metrics, search and the check of a login come next, and the configuration may
+> still change. The plan, and when I'd give up on it, is in the [design](docs/design.md).
 
 <p align="center">
-  <img src="docs/table-page.png" alt="A table's page: its description, its lineage from the source to the board, and its columns with their types and tests" width="720">
+  <img src="docs/table-page.png" alt="A table's page: its description, its lineage from the source to the board, its columns with their types, and the result of each test" width="720">
   <br><sub>A page of the <a href="examples/finance">finance example</a>, with invented data.</sub>
 </p>
 
@@ -64,6 +64,7 @@ It reads an `enlightenviz.toml` like this one, at the root of your dbt project:
 
 ```toml
 title = "Our data"
+run_results = "target/build_results.json"   # see below
 
 [[project]]
 id = "finance"
@@ -83,6 +84,11 @@ projects = ["finance"]
 
 Only the tables and sources under `paths` are published, and the sources they read. The
 [finance example](examples/finance) is a whole project, with a board in three versions.
+
+**For the health page,** copy `target/run_results.json` right after `dbt build`, and point
+`run_results` to the copy. Every dbt command writes over that file, and after
+`dbt docs generate` it says "success" for tests that didn't run. The age of the sources
+comes from `dbt source freshness`. Without these files the page says what is missing.
 
 ## Not covered, yet
 

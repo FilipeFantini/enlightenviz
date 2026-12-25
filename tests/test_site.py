@@ -1,19 +1,12 @@
 import re
-import sys
 from pathlib import Path
 
 import pytest
-from conftest import DbtProject
+from conftest import DbtProject, run
 
-from enlightenviz import cli, site
+from enlightenviz import site
 
 PUBLIC, INTERNAL = "dist/public", "dist/internal"
-
-
-def run(project: DbtProject, monkeypatch: pytest.MonkeyPatch) -> int:
-    project.write()
-    monkeypatch.setattr(sys, "argv", ["enlightenviz", "build", "--config", str(project.config)])
-    return cli.main()
 
 
 def contents(root: Path) -> dict[str, bytes]:
@@ -28,6 +21,7 @@ def test_each_table_and_board_of_a_site_has_its_page(
     assert run(project, monkeypatch) == 0
     pages = {name for name in contents(project.root / INTERNAL) if name.endswith(".html")}
     assert pages == {
+        "health.html",
         "index.html",
         "tables.html",
         "boards/revenue.html",

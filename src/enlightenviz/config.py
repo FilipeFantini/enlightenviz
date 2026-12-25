@@ -37,6 +37,7 @@ class Site:
 class Config:
     title: str
     target: Path
+    run_results: Path | None
     sites: tuple[Site, ...]
 
 
@@ -92,6 +93,7 @@ def load(path: Path) -> Config:
     top = _Table(str(path), values)
     title = top.text("title", "EnlightenViz")
     target = root / top.text("target", "target")
+    run_results = top.optional_text("run_results")
     projects = [_project(table, root) for table in top.tables("project", required=True)]
     _refuse_repeated(str(path), "project id", [project.id for project in projects])
     boards = [board.name for project in projects for board in project.boards]
@@ -100,7 +102,7 @@ def load(path: Path) -> Config:
     sites = [_site(table, root, by_id) for table in top.tables("site", required=True)]
     _refuse_nested(str(path), [site.output for site in sites])
     top.done()
-    return Config(title, target, tuple(sites))
+    return Config(title, target, root / run_results if run_results else None, tuple(sites))
 
 
 def _project(table: _Table, root: Path) -> Project:

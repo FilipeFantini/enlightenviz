@@ -4,8 +4,8 @@
 new decision of the operator's, not an edit.
 
 **Built so far,** from section 3: the pages of the boards and of the tables (without the
-owner), the lineage, the choice of projects for each site, light and dark. **Not yet:**
-metrics, health, search, `login` and `check`, the JSON next to the pages, and errors as
+owner), the lineage, the health, the choice of projects for each site, light and dark.
+**Not yet:** metrics, search, `login` and `check`, the JSON next to the pages, and errors as
 JSON.
 
 ## 1. What this is
@@ -111,7 +111,14 @@ enlightenviz build   -> dist/public/       to a public file host
 - Only the manifest is required. Without another file, its part of the page says
   what is missing.
 - Each dbt command can overwrite `run_results.json`, so the pipeline keeps the
-  copy that `dbt build` wrote. The page shows the time inside the file.
+  copy that `dbt build` wrote, and `run_results` names it. The page shows the time
+  inside the file. After `dbt docs generate` the file says `success` for every test,
+  and no test ran: it only compiled them. A file from a command that runs nothing is
+  never read as a result. In its usual place, the page says so; named by `run_results`,
+  the build stops.
+- The health of a table is its last build, its tests and, for a source, the age of its
+  newest row when dbt checked it. The page does not count the hours since, because it
+  is as old as its build. dbt's messages are left out: they can hold data and paths.
 - The manifest has a schema version. The build accepts the versions it is tested
   with (v12 first, the one dbt 1.12 writes) and stops at any other.
 - The lineage is laid out during the build and written as SVG, so the page needs
@@ -152,6 +159,7 @@ then the build refuses them, as it refuses any key it does not know:
 ```toml
 title = "EnlightenViz"        # the name at the top of every page
 target = "target"             # where dbt writes; this is the default
+run_results = "target/build_results.json"   # optional: the copy kept after `dbt build`
 
 [[project]]
 id = "finance"
@@ -202,8 +210,9 @@ index lists every name in it.
   appear in a page, in the lineage, in the search index or in the JSON. SQL,
   file paths and owners' e-mails are left out unless asked for.
 - **What belongs to a project** is the tables and sources declared under its `paths`, and
-  the sources those tables read directly. Where a table reads one that is left out, the page says how many, and
-  not which. A board is what its author drew: the build does not look inside it.
+  the sources those tables read directly. Where a table reads one that is left out, the
+  page says how many, and not which. The same goes for a test that also reads one. A
+  board is what its author drew: the build does not look inside it.
 - **`login = true`:** the same build with what the operator chose to include,
   placed behind a proxy that asks who is there: Cloudflare Access, oauth2-proxy,
   or the host's own. **The files do not protect themselves.** Served without the

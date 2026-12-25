@@ -9,6 +9,6 @@ stays in `dist/public`. To see it, serve that directory with any file server, su
 
 | File | What it shows |
 |---|---|
-| [`build.sh`](build.sh) | What a project already runs. `dct exposures` comes before `dbt docs generate`, or dbt does not know the boards. |
+| [`build.sh`](build.sh) | What a project already runs. `dct exposures` comes before `dbt docs generate`, or dbt does not know the boards. The results of the tests are copied before the next command replaces them. |
 | [`charts/`](charts) | One board in three drawings (light, dark, phone), which share their queries. |
 | [`enlightenviz.toml`](enlightenviz.toml) | What is published. |

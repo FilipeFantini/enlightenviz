@@ -28,6 +28,9 @@ def load(tmp_path: Path, text: str) -> config.Config:
 def test_paths_start_at_the_file(tmp_path: Path) -> None:
     loaded = load(tmp_path, PROJECT + SITE)
     assert loaded.target == tmp_path / "target"
+    assert loaded.run_results is None
+    chosen = load(tmp_path, 'run_results = "kept.json"' + PROJECT + SITE)
+    assert chosen.run_results == tmp_path / "kept.json"
     assert loaded.sites[0].output == tmp_path / "dist"
 
 

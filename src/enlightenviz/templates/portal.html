@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "state.html" import state %}
 {% set section = "boards" %}
 {% block title %}Boards{% endblock %}
 {% block content %}
@@ -15,7 +16,9 @@
 {% endfor %}
 </ul>
 {% endif %}
-<p><a href="tables.html#{{ project.id }}">{{ view.tables_of[project.id]|length }} tables</a></p>
+<p><a href="tables.html#{{ project.id }}">{{ view.tables_of[project.id]|length }} tables</a>
+{% if project.id in view.health_of %}{% set found = view.health_of[project.id] %}
+· <a href="health.html#{{ project.id }}">Health</a>: {{ state(found.state, found.headline) }}{% endif %}</p>
 </section>
 {% endfor %}
 {% endblock %}

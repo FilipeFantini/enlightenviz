@@ -1,10 +1,13 @@
 """A small dbt project, written the way dbt 1.12 and dbt Charts 1.0.0 write theirs."""
 
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
 import pytest
+
+from enlightenviz import cli
 
 BOARD = """
 <!DOCTYPE html>
@@ -65,7 +68,17 @@ class DbtProject:
             "nodes": {},
             "sources": {},
             "exposures": {},
+            "unit_tests": {},
         }
+        self.results: dict[str, Any] | None = {
+            "metadata": {
+                "dbt_schema_version": "https://schemas.getdbt.com/dbt/run-results/v6.json",
+                "generated_at": "2026-12-25T18:15:32.629086Z",
+            },
+            "args": {"which": "build"},
+            "results": [],
+        }
+        self.freshness: dict[str, Any] | None = None
         self.catalog: dict[str, Any] | None = {
             "metadata": {"dbt_schema_version": "https://schemas.getdbt.com/dbt/catalog/v1.json"},
             "nodes": {},
@@ -120,6 +133,43 @@ class DbtProject:
             "depends_on": {"macros": [], "nodes": parents},
         }
 
+    def check(
+        self,
+        name: str,
+        tables: list[str],
+        *,
+        on: str | None = None,
+        column: str | None = None,
+        full_name: str = "",
+    ) -> str:
+        """Add a test. Generic if `on` a table; otherwise a query, which has no `attached_node`."""
+        unique_id = f"test.shop.{full_name or name}"
+        node: dict[str, Any] = {
+            "unique_id": unique_id,
+            "name": full_name or name,
+            "resource_type": "test",
+            "depends_on": {"macros": [], "nodes": tables},
+        }
+        if on:
+            node |= {"attached_node": on, "column_name": column, "test_metadata": {"name": name}}
+        self.manifest["nodes"][unique_id] = node
+        return unique_id
+
+    def result(self, unique_id: str, status: str, failures: int | None = None) -> None:
+        assert self.results is not None
+        self.results["results"].append(
+            {"unique_id": unique_id, "status": status, "failures": failures, "message": "SECRET"}
+        )
+
+    def fresh(self, *results: dict[str, Any]) -> None:
+        self.freshness = {
+            "metadata": {
+                "dbt_schema_version": "https://schemas.getdbt.com/dbt/sources/v3.json",
+                "generated_at": "2026-12-25T18:15:36Z",
+            },
+            "results": list(results),
+        }
+
     def board(self, name: str, *, width: float = 1012, height: float = 1032.5) -> Path:
         path = self.root / "renders" / f"{name}.html"
         path.parent.mkdir(exist_ok=True)
@@ -130,8 +180,19 @@ class DbtProject:
         target = self.root / "target"
         target.mkdir(exist_ok=True)
         (target / "manifest.json").write_text(json.dumps(self.manifest))
-        if self.catalog is not None:
-            (target / "catalog.json").write_text(json.dumps(self.catalog))
+        for name, content in {
+            "catalog": self.catalog,
+            "run_results": self.results,
+            "sources": self.freshness,
+        }.items():
+            if content is not None:
+                (target / f"{name}.json").write_text(json.dumps(content))
+
+
+def run(project: DbtProject, monkeypatch: pytest.MonkeyPatch) -> int:
+    project.write()
+    monkeypatch.setattr(sys, "argv", ["enlightenviz", "build", "--config", str(project.config)])
+    return cli.main()
 
 
 @pytest.fixture

@@ -1,8 +1,8 @@
-"""What dbt wrote: the tables, their columns and tests, and what reads them."""
+"""What dbt knows: the tables, their columns and tests, and what reads them."""
 
 import json
 from collections import defaultdict
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -34,6 +34,18 @@ class Table:
 
 
 @dataclass(frozen=True)
+class Check:
+    """A test, of data or of code."""
+
+    id: str
+    name: str
+    column: str | None
+    # The table it is declared on. A test written as a query has none, and may read several.
+    on: str | None
+    tables: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class Exposure:
     id: str
     name: str
@@ -46,22 +58,26 @@ class Exposure:
 class Dbt:
     tables: Mapping[str, Table]
     exposures: Mapping[str, Exposure]
+    checks: tuple[Check, ...]
     generated_at: str
     has_catalog: bool
 
 
 def read(target: Path) -> Dbt:
     manifest_file, catalog_file = target / "manifest.json", target / "catalog.json"
-    manifest = _load(manifest_file, MANIFEST)
+    manifest = load(manifest_file, MANIFEST)
     if manifest is None:
         raise BuildError(
             str(manifest_file),
             "the file does not exist",
             "run `dbt docs generate`, or set `target` to the directory where dbt writes",
         )
-    catalog = _load(catalog_file, CATALOG)
+    catalog = load(catalog_file, CATALOG)
     types = {**catalog["nodes"], **catalog["sources"]} if catalog else {}
-    tests = _column_tests(manifest["nodes"])
+    unit_tests = manifest["unit_tests"].values()
+    checks = [_check(n) for n in manifest["nodes"].values() if n["resource_type"] == "test"]
+    checks += [_check(node) for node in unit_tests]
+    tests = _column_tests(checks)
 
     tables = {}
     for node in (*manifest["nodes"].values(), *manifest["sources"].values()):
@@ -79,10 +95,12 @@ def read(target: Path) -> Dbt:
         )
         for node in manifest["exposures"].values()
     }
-    return Dbt(tables, exposures, manifest["metadata"]["generated_at"], catalog is not None)
+    return Dbt(
+        tables, exposures, tuple(checks), manifest["metadata"]["generated_at"], catalog is not None
+    )
 
 
-def _load(path: Path, version: str) -> dict[str, Any] | None:
+def load(path: Path, version: str) -> dict[str, Any] | None:
     try:
         content = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
@@ -99,14 +117,24 @@ def _load(path: Path, version: str) -> dict[str, Any] | None:
     return dict(content)
 
 
-def _column_tests(nodes: Mapping[str, Any]) -> dict[str, dict[str, list[str]]]:
+def _check(node: Mapping[str, Any]) -> Check:
+    # The name of a generic test has its arguments in it, and one may be another table's name.
+    generic = node.get("test_metadata")
+    return Check(
+        id=node["unique_id"],
+        name=generic["name"] if generic else node["name"],
+        column=node.get("column_name"),
+        on=node.get("attached_node"),
+        tables=tuple(node["depends_on"]["nodes"]),
+    )
+
+
+def _column_tests(checks: Iterable[Check]) -> dict[str, dict[str, list[str]]]:
     """Test names by table and by column, in lower case: a warehouse may change the case."""
     found: dict[str, dict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
-    for node in nodes.values():
-        if node["resource_type"] == "test" and node.get("attached_node") and node["column_name"]:
-            metadata = node.get("test_metadata")
-            name = metadata["name"] if metadata else node["name"]
-            found[node["attached_node"]][node["column_name"].lower()].append(name)
+    for check in checks:
+        if check.on and check.column:
+            found[check.on][check.column.lower()].append(check.name)
     return found
 
 
