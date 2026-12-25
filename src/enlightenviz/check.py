@@ -19,8 +19,10 @@ from enlightenviz.errors import BuildError
 OPEN, REFUSED, PUBLIC, UNKNOWN = "open", "refused", "public", "unknown"
 
 # At the root of every site.
-_ROOT = ("", "index.html", "tables.html", "health.html", "search.html")
-_DECLARED = re.compile(rb'<meta name="generator" content="EnlightenViz, login=(true|false)">')
+_ROOT = ("", "index.html", "index.json", "tables.html", "health.html", "search.html")
+_DECLARED = re.compile(
+    rb'(?:<meta name="generator" content=|"generator": )"EnlightenViz, login=(true|false)"'
+)
 _HEAD_BYTES = 65536
 _SECONDS = 15
 
@@ -32,13 +34,17 @@ class Answer:
     said: str
 
 
+def declared(*, login: bool) -> str:
+    """Name in each file what the site was declared to be, so that this can tell."""
+    return f"EnlightenViz, login={'true' if login else 'false'}"
+
+
 def generator(*, login: bool) -> str:
-    """Write in each page what the site was declared to be, so that this can tell."""
-    return f'<meta name="generator" content="EnlightenViz, login={"true" if login else "false"}">'
+    return f'<meta name="generator" content="{declared(login=login)}">'
 
 
 def check(address: str, site: Path | None) -> list[Answer]:
-    """Ask for the pages at the root, and one from each directory of `site`, if it is given."""
+    """Ask for the files at the root, and one of each kind in each directory of `site`, if given."""
     if urlsplit(address).scheme not in {"http", "https"} or not urlsplit(address).netloc:
         raise BuildError(address, "it is not a web address", "write it from https:// on")
     pages = [*_ROOT, *(_one_of_each(site) if site else ())]
@@ -50,9 +56,9 @@ def _one_of_each(site: Path) -> Iterable[str]:
     if not (site / "index.html").is_file():
         raise BuildError(str(site), "there is no site in it", "run `enlightenviz build` first")
     for directory in sorted(path for path in site.iterdir() if path.is_dir()):
-        page = min(directory.glob("*.html"), default=None)
-        if page:
-            yield f"{directory.name}/{page.name}"
+        for kind in ("*.html", "*.json"):
+            if page := min(directory.glob(kind), default=None):
+                yield f"{directory.name}/{page.name}"
 
 
 def _ask(address: str) -> Answer:
@@ -69,9 +75,9 @@ def _ask(address: str) -> Answer:
 
 
 def _read(address: str, final: str, content: bytes) -> Answer:
-    declared = _DECLARED.search(content)
-    if declared:
-        if declared[1] == b"true":
+    found = _DECLARED.search(content)
+    if found:
+        if found[1] == b"true":
             return Answer(address, OPEN, "anyone can read it, and it was built with login = true")
         return Answer(address, PUBLIC, "anyone can read it, as login = false says")
     if final != address:

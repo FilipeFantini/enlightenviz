@@ -96,9 +96,8 @@ def read(target: Path, chosen: Path | None) -> Health:
     )
 
 
-def summary(states: Iterable[str]) -> str:
+def summary(counted: Counter[str]) -> str:
     """Say how many are in each state, the worst first, such as "1 failed, 30 ok"."""
-    counted = Counter(states)
     names = {WARNING: "warnings"} if counted[WARNING] > 1 else {}
     return ", ".join(f"{counted[s]} {names.get(s, s)}" for s in _ORDER if counted[s])
 

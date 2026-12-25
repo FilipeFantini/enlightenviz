@@ -1,9 +1,15 @@
 import argparse
+import json
 import sys
+from dataclasses import asdict
 from pathlib import Path
+from typing import Any
 
 from enlightenviz import check, config, dbt, health, site
 from enlightenviz.errors import BuildError
+
+# What a command did. A command fills it as it goes, so that an error keeps what came before.
+Outcome = dict[str, Any]
 
 
 def main() -> int:
@@ -18,44 +24,55 @@ def main() -> int:
         "--site", type=Path, help="the directory that was built, to ask for more of its pages"
     )
     ask.set_defaults(run=_check)
+    for command in (build, ask):
+        command.add_argument("--json", action="store_true", help="print one JSON document")
     arguments = parser.parse_args()
+    outcome: Outcome = {}
     try:
-        return int(arguments.run(arguments))
+        arguments.run(arguments, outcome)
     except BuildError as error:
-        print(f"error: {error}", file=sys.stderr)
-        return 1
+        outcome["error"] = {"where": error.where, "problem": error.problem, "fix": error.fix}
+    if arguments.json:
+        print(json.dumps(outcome, ensure_ascii=False, indent=2))
+    else:
+        _print(outcome)
+    return int("error" in outcome)
 
 
-def _build(arguments: argparse.Namespace) -> int:
+def _build(arguments: argparse.Namespace, outcome: Outcome) -> None:
     settings = config.load(arguments.config)
     known = dbt.read(settings.target)
     found = health.read(settings.target, settings.run_results)
     written = site.build(settings, known, found)
+    outcome["sites"] = [
+        {
+            "output": str(result.output),
+            "login": result.login,
+            "boards": result.boards,
+            "tables": result.tables,
+        }
+        for result in written
+    ]
+    notes = []
     if not known.has_catalog:
-        print(
-            "note: the columns have no types, because there is no catalog.json. "
-            "`dbt docs generate` writes it; in dbt 2, with --write-catalog",
-            file=sys.stderr,
+        notes.append(
+            "the columns have no types, because there is no catalog.json. "
+            "`dbt docs generate` writes it; in dbt 2, with --write-catalog"
         )
     if found.missing:
-        print(f"note: the site has no test results: {found.missing}", file=sys.stderr)
-    for result in written:
-        login = "behind a login" if result.login else "public"
-        print(f"{result.output}: {login}, boards {result.boards}, tables {result.tables}")
-        if result.left_out:
-            names = ", ".join(result.left_out)
-            print(
-                f"note: {result.output} leaves out boards that read its tables: {names}. "
-                "A [[project.board]] publishes one",
-                file=sys.stderr,
-            )
-    return 0
+        notes.append(f"the site has no test results: {found.missing}")
+    notes += [
+        f"{result.output} leaves out boards that read its tables: {', '.join(result.left_out)}. "
+        "A [[project.board]] publishes one"
+        for result in written
+        if result.left_out
+    ]
+    outcome["notes"] = notes
 
 
-def _check(arguments: argparse.Namespace) -> int:
+def _check(arguments: argparse.Namespace, outcome: Outcome) -> None:
     answers = check.check(arguments.address, arguments.site)
-    for answer in answers:
-        print(f"{answer.state}: {answer.address} ({answer.said})")
+    outcome["answers"] = [asdict(answer) for answer in answers]
     states = {answer.state for answer in answers}
     if check.OPEN in states:
         raise BuildError(
@@ -69,4 +86,15 @@ def _check(arguments: argparse.Namespace) -> int:
             "some pages neither opened nor asked for a login, so this proves nothing",
             "check the address, and that the site is there, and ask again",
         )
-    return 0
+
+
+def _print(outcome: Outcome) -> None:
+    for built in outcome.get("sites", ()):
+        login = "behind a login" if built["login"] else "public"
+        print(f"{built['output']}: {login}, boards {built['boards']}, tables {built['tables']}")
+    for answer in outcome.get("answers", ()):
+        print(f"{answer['state']}: {answer['address']} ({answer['said']})")
+    for note in outcome.get("notes", ()):
+        print(f"note: {note}", file=sys.stderr)
+    if "error" in outcome:
+        print(f"error: {BuildError(**outcome['error'])}", file=sys.stderr)

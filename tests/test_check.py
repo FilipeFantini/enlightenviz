@@ -1,3 +1,4 @@
+import json
 import sys
 import threading
 from collections.abc import Callable, Iterator
@@ -153,3 +154,29 @@ def test_an_address_that_does_not_answer_does_not_pass(
     assert "no answer" in capsys.readouterr().out
     assert ask(monkeypatch, "data.example.com") == 1
     assert "not a web address" in capsys.readouterr().err
+
+
+def test_a_check_can_answer_in_json_and_finds_data_that_is_open(
+    project: DbtProject,
+    serve: Serve,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A proxy may cover the pages and forget the files with their data."""
+    assert run(project, monkeypatch) == 0
+    capsys.readouterr()
+    site = project.root / "dist/internal"
+
+    def give(path: str) -> Given:
+        if path.endswith(".json"):
+            return 200, {}, (site / path[1:]).read_bytes()
+        return 401, {}, b""
+
+    address = serve(answers(give))
+    assert ask(monkeypatch, address, "--site", str(site), "--json") == 1
+    said = json.loads(capsys.readouterr().out)
+    assert said["error"]["problem"] == "it answers without a login"
+    assert [a["address"] for a in said["answers"] if a["state"] == "open"] == [
+        f"{address}/{name}"
+        for name in ("index.json", "boards/revenue.json", "tables/dim_employee.json")
+    ]

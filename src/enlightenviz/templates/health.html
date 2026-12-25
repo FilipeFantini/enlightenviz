@@ -13,8 +13,8 @@
 <section id="{{ project.id }}">
 <h2>{{ project.title }}</h2>
 <dl class="parts">
-{% for name, summary in found.parts.items() %}
-<div><dt>{{ name }}</dt><dd>{{ summary }}</dd></div>
+{% for name, counted in found.parts.items() %}
+<div><dt>{{ name }}</dt><dd>{{ counted|summary }}</dd></div>
 {% endfor %}
 </dl>
 {% if found.problems %}

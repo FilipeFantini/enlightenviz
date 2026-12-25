@@ -3,3 +3,6 @@ class BuildError(Exception):
 
     def __init__(self, where: str, problem: str, fix: str) -> None:
         super().__init__(f"{where}: {problem}\n  Fix: {fix}")
+        self.where = where
+        self.problem = problem
+        self.fix = fix

@@ -1,5 +1,6 @@
 """The pages of each site, and the files they are made of."""
 
+import json
 import re
 import shutil
 import tempfile
@@ -12,7 +13,7 @@ from pathlib import Path
 from jinja2 import Environment, PackageLoader, StrictUndefined
 from markupsafe import Markup, escape
 
-from enlightenviz import board, check, lineage, scope
+from enlightenviz import board, check, data, health, lineage, scope
 from enlightenviz.config import Board, Config, Project, Site
 from enlightenviz.dbt import Dbt
 from enlightenviz.errors import BuildError
@@ -68,7 +69,7 @@ def _pages(config: Config, view: View, dbt: Dbt, new: Path) -> None:
         trim_blocks=True,
         lstrip_blocks=True,
     )
-    templates.filters |= {"prose": prose, "moment": _moment}
+    templates.filters |= {"prose": prose, "moment": _moment, "summary": health.summary}
     templates.globals |= {
         "site_title": config.title,
         "view": view,
@@ -77,7 +78,8 @@ def _pages(config: Config, view: View, dbt: Dbt, new: Path) -> None:
         "generated_at": dbt.generated_at[:16].replace("T", " "),
     }
 
-    page = _Page(templates, new)
+    page = _Page(templates, new, check.declared(login=view.login))
+    page.same("index.html", data.index(view, config.title, dbt))
     page("portal.html", "index.html")
     page("tables.html", "tables.html")
     page("health.html", "health.html")
@@ -91,6 +93,7 @@ def _pages(config: Config, view: View, dbt: Dbt, new: Path) -> None:
         page(
             "table.html",
             view.pages[table.id],
+            data.table(view, table),
             table=table,
             drawing=drawing,
             projects=projects,
@@ -110,13 +113,28 @@ def _pages(config: Config, view: View, dbt: Dbt, new: Path) -> None:
 class _Page:
     templates: Environment
     site: Path
+    generator: str
 
-    def __call__(self, template: str, address: str, **values: object) -> None:
+    def __call__(
+        self, template: str, address: str, same: data.Json | None = None, **values: object
+    ) -> None:
+        """Write a page, and the `same` as JSON. What the lists show is in the index."""
         path = self.site / address
         path.parent.mkdir(exist_ok=True)
-        root = "../" * address.count("/")
-        html = self.templates.get_template(template).render(root=root, **values)
+        html = self.templates.get_template(template).render(
+            root="../" * address.count("/"),
+            data=data.address(address if same else "index.html"),
+            **values,
+        )
         path.write_text(html, encoding="utf-8")
+        if same:
+            self.same(address, same)
+
+    def same(self, address: str, same: data.Json) -> None:
+        text = json.dumps({"generator": self.generator, **same}, ensure_ascii=False, indent=1)
+        # The same to who reads JSON, and no markup to a browser that takes the file for a page.
+        text = text.replace("<", "\\u003c")
+        (self.site / data.address(address)).write_text(f"{text}\n", encoding="utf-8")
 
 
 @dataclass(frozen=True)
@@ -167,6 +185,7 @@ def _metrics(view: View, names: Mapping[str, str], kinds: Mapping[str, str], pag
         page(
             "metric.html",
             view.pages[metric.id],
+            data.metric(view, metric),
             metric=metric,
             drawing=lineage.draw(metric.id, parents, children, names, ()),
             projects=[p for p in view.projects if metric.id in view.metrics_of[p.id]],
@@ -189,7 +208,15 @@ def _board(chosen: Board, project: Project, view: View, new: Path, page: "_Page"
         )
     (new / "boards").mkdir(exist_ok=True)
     (new / "boards" / f"{slug}.css").write_text(_frame_css(frames), encoding="utf-8")
-    page("board.html", address, exposure=exposure, project=project, frames=frames, slug=slug)
+    page(
+        "board.html",
+        address,
+        data.board(view, exposure, frames["light"].drawn_at),
+        exposure=exposure,
+        project=project,
+        frames=frames,
+        slug=slug,
+    )
 
 
 def _frame_css(frames: Mapping[str, board.Drawing]) -> str:

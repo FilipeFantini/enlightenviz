@@ -1,7 +1,7 @@
 """What one site may show. A page is written from this alone, never from all that dbt has."""
 
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 
@@ -26,7 +26,7 @@ class ProjectHealth:
     headline: str
     state: str
     # What was looked at, and how many are in each state.
-    parts: Mapping[str, str]
+    parts: Mapping[str, Counter[str]]
     problems: tuple[Problem, ...]
 
 
@@ -43,7 +43,9 @@ class View:
     children: Mapping[str, tuple[str, ...]]
     # How many tables each table or board reads that this site does not show.
     unseen: Mapping[str, int]
-    # The address of each page from the root of the site, by table or exposure id.
+    # By the id of each table, board and metric: its name in dbt, and the address of its page
+    # from the root of the site.
+    names: Mapping[str, str]
     pages: Mapping[str, str]
     metrics: Mapping[str, Metric]
     # Metric ids by project id, and by the id of each table behind them.
@@ -59,6 +61,10 @@ class View:
     health_of: Mapping[str, ProjectHealth]
     # Boards that read its tables and are not in it: for who builds, never for a page.
     left_out: tuple[str, ...]
+
+    def hides_sql(self, table: Table) -> bool:
+        """Say whether the site asked for the SQL, and this one names something not shown."""
+        return "sql" in self.show and not table.sql and table.kind not in {"source", "seed"}
 
 
 def view(site: Site, dbt: Dbt, everything: Health) -> View:
@@ -111,6 +117,7 @@ def view(site: Site, dbt: Dbt, everything: Health) -> View:
         parents=parents,
         children={i: tuple(found) for i, found in children.items()},
         unseen=unseen,
+        names={i: name for names in files_of.values() for i, name in names.items()},
         pages={i: page for d, names in files_of.items() for i, page in _addresses(d, names)},
         metrics=metrics,
         metrics_of={
@@ -176,13 +183,13 @@ def _project_health(
     every = [state for found in states.values() for state in found]
     bad = [p for p in problems if p.state in {health.FAILED, health.WARNING}]
     if bad:
-        headline = health.summary(p.state for p in bad)
+        headline = health.summary(Counter(p.state for p in bad))
     else:
         headline = "nothing failed" if health.OK in every else "nothing ran"
     return ProjectHealth(
         headline=headline,
         state=health.worst(every),
-        parts={name: health.summary(found) for name, found in states.items() if found},
+        parts={name: Counter(found) for name, found in states.items() if found},
         problems=tuple(sorted(bad, key=lambda p: p.state != health.FAILED)),
     )
 

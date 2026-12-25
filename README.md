@@ -95,13 +95,17 @@ for the site as a stranger would:
 enlightenviz check https://data.example.com --site dist/internal
 ```
 
-It fails if any page answers. Run it on every address that reaches the files, because a
+It fails if any page or data file answers. Run it on every address that reaches the files, because a
 file host often gives a second one that the proxy doesn't cover.
 
 **For the health page,** copy `target/run_results.json` right after `dbt build`, and point
 `run_results` to the copy. Every dbt command writes over that file, and after
 `dbt docs generate` it says "success" for tests that didn't run. The age of the sources
 comes from `dbt source freshness`. Without these files the page says what is missing.
+
+**For a program, or an agent,** each page has its data at its side: `tables/orders.json` next
+to `tables/orders.html`, and `index.json` leads to all of them. `build` and `check` answer in
+JSON too, with `--json`.
 
 ## Not covered, yet
 
