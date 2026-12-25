@@ -22,23 +22,23 @@ th{font-weight:600;color:var(--dim)}td:first-child{font-weight:600;white-space:n
 <svg width="0" height="0" style="position:absolute"><defs>
 <symbol id="a" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#17152B"/><path d="M7.5 23.5C14 23.5 14 16 21 16" fill="none" stroke="#6C6794" stroke-width="3"/><path d="M7.5 8.5C14 8.5 14 16 21 16" fill="none" stroke="#FFD23F" stroke-width="3"/><circle cx="7.5" cy="23.5" r="3" fill="#6C6794"/><circle cx="7.5" cy="8.5" r="3" fill="#FFD23F"/><circle cx="21.5" cy="16" r="6.5" fill="#FFD23F"/></symbol></defs></svg>
 <div class="app">
-<div class="top"><div class="n"><svg><use href="#a"/></svg>Lagom</div><nav><span>Boards</span><b>Tables</b><span>Metrics</span><span>Health</span></nav></div>
-<div class="in"><p class="p">Earthquakes</p><h1>fct_earthquakes</h1>
-<p class="desc">One row per earthquake, latest revision, with magnitude and depth classes.</p>
+<div class="top"><div class="n"><svg><use href="#a"/></svg>EnlightenViz</div><nav><span>Boards</span><b>Tables</b><span>Metrics</span><span>Health</span></nav></div>
+<div class="in"><p class="p">Finance</p><h1>fct_revenue</h1>
+<p class="desc">One row per invoice issued, with its amount and whether it was paid.</p>
 <div class="lin"><svg viewBox="0 0 690 190" font-family="system-ui,sans-serif" font-size="12.5" role="img" aria-label="Lineage from the source to the boards">
 <path d="M464 100C482.0 100 482.0 146 500 146" fill="none" stroke="#A9A4C6" stroke-width="2"/>
 <path d="M130 100C145.0 100 145.0 100 160 100" fill="none" stroke="#17152B" stroke-width="6"/><path d="M130 100C145.0 100 145.0 100 160 100" fill="none" stroke="#FFD23F" stroke-width="3.5"/>
 <path d="M308 100C323.0 100 323.0 100 338 100" fill="none" stroke="#17152B" stroke-width="6"/><path d="M308 100C323.0 100 323.0 100 338 100" fill="none" stroke="#FFD23F" stroke-width="3.5"/>
 <path d="M464 100C482.0 100 482.0 54 500 54" fill="none" stroke="#17152B" stroke-width="6"/><path d="M464 100C482.0 100 482.0 54 500 54" fill="none" stroke="#FFD23F" stroke-width="3.5"/>
-<rect x="12" y="78" width="118" height="44" rx="6" fill="#fff" stroke="#17152B" stroke-width="2"/><text x="23" y="97" font-weight="600" fill="#17152B">usgs.events</text><text x="23" y="113" font-size="11.5" fill="#625D85">source</text>
-<rect x="160" y="78" width="148" height="44" rx="6" fill="#fff" stroke="#17152B" stroke-width="2"/><text x="171" y="97" font-weight="600" fill="#17152B">stg_usgs__events</text><text x="171" y="113" font-size="11.5" fill="#625D85">staging</text>
-<rect x="338" y="78" width="126" height="44" rx="6" fill="#FFD23F" stroke="#17152B" stroke-width="2"/><text x="349" y="97" font-weight="600" fill="#17152B">fct_earthquakes</text><text x="349" y="113" font-size="11.5" fill="#17152B">this table</text>
-<rect x="500" y="32" width="178" height="44" rx="6" fill="#fff" stroke="#17152B" stroke-width="2"/><text x="511" y="51" font-weight="600" fill="#17152B">Earthquakes</text><text x="511" y="67" font-size="11.5" fill="#625D85">board</text>
-<rect x="500" y="124" width="178" height="44" rx="6" fill="#fff" stroke="#A9A4C6" stroke-width="1.5"/><text x="511" y="143" font-weight="600" fill="#17152B">agg_earthquakes_daily…</text><text x="511" y="159" font-size="11.5" fill="#625D85">table</text>
+<rect x="12" y="78" width="118" height="44" rx="6" fill="#fff" stroke="#17152B" stroke-width="2"/><text x="23" y="97" font-weight="600" fill="#17152B">erp.invoices</text><text x="23" y="113" font-size="11.5" fill="#625D85">source</text>
+<rect x="160" y="78" width="148" height="44" rx="6" fill="#fff" stroke="#17152B" stroke-width="2"/><text x="171" y="97" font-weight="600" fill="#17152B">stg_erp__invoices</text><text x="171" y="113" font-size="11.5" fill="#625D85">staging</text>
+<rect x="338" y="78" width="126" height="44" rx="6" fill="#FFD23F" stroke="#17152B" stroke-width="2"/><text x="349" y="97" font-weight="600" fill="#17152B">fct_revenue</text><text x="349" y="113" font-size="11.5" fill="#17152B">this table</text>
+<rect x="500" y="32" width="178" height="44" rx="6" fill="#fff" stroke="#17152B" stroke-width="2"/><text x="511" y="51" font-weight="600" fill="#17152B">Revenue</text><text x="511" y="67" font-size="11.5" fill="#625D85">board</text>
+<rect x="500" y="124" width="178" height="44" rx="6" fill="#fff" stroke="#A9A4C6" stroke-width="1.5"/><text x="511" y="143" font-weight="600" fill="#17152B">agg_revenue_monthly</text><text x="511" y="159" font-size="11.5" fill="#625D85">table</text>
 </svg></div>
 <div class="w"><table><tr><th>Column</th><th>Type</th><th>Meaning</th></tr>
-<tr><td>event_id</td><td>text</td><td>USGS event id. The primary key.</td></tr>
-<tr><td>event_time</td><td>timestamp</td><td>Origin time of the event, UTC.</td></tr>
-<tr><td>magnitude</td><td>double</td><td>Negative values are real, for micro-events.</td></tr></table></div>
+<tr><td>invoice_id</td><td>text</td><td>The number printed on the invoice. The primary key.</td></tr>
+<tr><td>issued_on</td><td>date</td><td>When the invoice was issued. Revenue counts in this month.</td></tr>
+<tr><td>amount</td><td>decimal</td><td>Invoice total in US dollars. Negative values are refunds.</td></tr></table></div>
 </div></div>
 </body></html>
