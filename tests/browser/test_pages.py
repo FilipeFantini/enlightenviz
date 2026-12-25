@@ -226,6 +226,39 @@ def test_a_lineage_shrinks_on_a_computer_and_scrolls_on_a_phone(
         page.context.close()
 
 
+@pytest.mark.usefixtures("site")
+def test_the_search_finds_names_then_columns_then_descriptions(browser: Browser) -> None:
+    page = browser.new_page(viewport={"width": 1280, "height": 900})
+    page.goto(f"{OURS}/tables/fct_revenue.html")
+
+    def search(words: str) -> list[str]:
+        page.locator("input[type=search]").fill(words)
+        with page.expect_navigation():
+            page.keyboard.press("Enter")
+        return page.locator("#results > li:visible > a").all_text_contents()
+
+    found = search("Revenue")
+    assert found[0] == "Revenue"
+    assert set(found[1:3]) == {"Revenue (revenue)", "Revenue paid (revenue_paid)"}
+    # By its description: "the part of the revenue...", after every name.
+    assert search("ínvoiced")[-1] == "Share paid (paid_share)"
+    assert search("fct invoice") == ["fct_revenue"]
+    assert search("product_line") == ["erp.invoices", "fct_revenue", "stg_erp__invoices"]
+    assert "Columns: product_line" in page.locator("#results").inner_text()
+    assert search("exports") == ["erp.invoices"]
+    assert search("<b>nothing</b>") == []
+    assert "Nothing has \u201c<b>nothing</b>\u201d" in page.locator("#count").inner_text()
+    page.context.close()
+
+
+@pytest.mark.usefixtures("site")
+def test_without_javascript_the_search_is_the_full_list(browser: Browser) -> None:
+    page = browser.new_page(java_script_enabled=False)
+    page.goto(f"{OURS}/search.html?q=revenue")
+    assert page.locator("#results > li").count() == 8
+    page.context.close()
+
+
 def test_every_page_is_whole_in_every_size(browser: Browser, site: Path) -> None:
     """No request leaves, nothing is refused by our own policy, and no page scrolls sideways."""
     pages = sorted(str(path.relative_to(BUILT)) for path in BUILT.rglob("*.html"))

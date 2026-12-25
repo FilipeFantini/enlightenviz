@@ -19,7 +19,7 @@ from enlightenviz.errors import BuildError
 OPEN, REFUSED, PUBLIC, UNKNOWN = "open", "refused", "public", "unknown"
 
 # At the root of every site.
-_ROOT = ("", "index.html", "tables.html", "health.html")
+_ROOT = ("", "index.html", "tables.html", "health.html", "search.html")
 _DECLARED = re.compile(rb'<meta name="generator" content="EnlightenViz, login=(true|false)">')
 _HEAD_BYTES = 65536
 _SECONDS = 15

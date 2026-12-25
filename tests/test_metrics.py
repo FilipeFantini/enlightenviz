@@ -204,3 +204,14 @@ def test_without_metrics_there_is_no_page_for_them(
     assert run(project, monkeypatch) == 0
     assert not (project.root / "dist/public/metrics.html").exists()
     assert "metrics.html" not in (project.root / "dist/public/index.html").read_text()
+
+
+def test_a_site_whose_metrics_are_all_left_out_says_so(
+    project: DbtProject, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    both = ["semantic_model.shop.fct_revenue", "semantic_model.shop.dim_employee"]
+    declare(project, metric("per_person", both))
+    assert run(project, monkeypatch) == 0
+    public = project.root / "dist/public"
+    assert not (public / "metrics.html").exists()
+    assert "1 metric also reads tables that this site" in (public / "index.html").read_text()

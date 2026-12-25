@@ -59,6 +59,7 @@ def test_a_package_has_no_path_in_this_project(project: DbtProject) -> None:
             None,
             dbt.Owner("", "a@x.test, b@x.test"),
         ),
+        ({"name": None, "email": None}, "Rui", dbt.Owner("Rui", "")),
         (None, "Rui", dbt.Owner("Rui", "")),
         (None, "rui@x.test", dbt.Owner("", "rui@x.test")),
         (None, {"name": "rui@x.test"}, dbt.Owner("", "rui@x.test")),

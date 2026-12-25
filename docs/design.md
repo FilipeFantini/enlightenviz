@@ -4,8 +4,8 @@
 new decision of the operator's, not an edit.
 
 **Built so far,** from section 3: the pages of the boards, the tables and the metrics, the
-lineage, the health, the choice of projects for each site, light and dark, `login` and `check`.
-**Not yet:** search, the JSON next to the pages, and errors as JSON.
+lineage, the health, the search, the choice of projects for each site, light and dark, `login` and `check`.
+**Not yet:** the JSON next to the pages, and errors as JSON.
 
 ## 1. What this is
 
@@ -193,6 +193,9 @@ show = ["emails", "paths", "sql"]       # optional; none of the three otherwise
 Each drawing is named, not guessed: `dct render` writes `sales/revenue.yml` and
 `hr/revenue.yml` to the same `renders/revenue.html` unless it is told otherwise, and a
 guess would publish one under the other's name.
+
+The search is a page with the full list in it, and a script that hides, sorts and shows which
+columns matched. So there is no index to load, and without JavaScript the list is still there.
 
 A table's drawing of its lineage has only what is on a path through it. Over 40 boxes, the
 farthest are left out and the page says how many.
