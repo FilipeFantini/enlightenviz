@@ -36,8 +36,9 @@ def main() -> None:
         same("tables", {name(node) for node in tables.values()}, set(pages(root / "tables")))
         same("metrics", {m["label"] or m["name"] for m in metrics}, set(pages(root / "metrics")))
         columns = 0
+        typed = {**catalog["nodes"], **catalog["sources"]}
         for i, node in tables.items():
-            real = {**catalog["nodes"], **catalog["sources"]}.get(i, {"columns": {}})["columns"]
+            real = typed.get(i, {"columns": {}})["columns"]
             expected = {column.lower() for column in (*real, *node["columns"])}
             page = pages(root / "tables")[name(node)]
             shown = [html.unescape(column).lower() for column in COLUMN.findall(page.read_text())]

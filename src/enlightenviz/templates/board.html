@@ -14,7 +14,8 @@
 
 <span>Drawn {{ frames.light.drawn_at.strftime("%Y-%m-%d %H:%M") }} {{ frames.light.drawn_at.tzname() }}</span>
 </div>
-<div class="board">
+{# What board.js needs to find the page of a board that this one links to. #}
+<div class="board" data-address="{{ exposure.address or "" }}" data-boards='{{ boards | tojson }}'>
 {% for name in frames %}
 <iframe class="{{ name }}" src="{{ root }}drawings/{{ slug }}.{{ name }}.html" title="{{ exposure.title }}" sandbox="allow-scripts" loading="lazy"></iframe>
 {% endfor %}

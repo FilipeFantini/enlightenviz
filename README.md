@@ -90,7 +90,7 @@ show = ["paths", "sql"]                # optional; `emails` of the owners is the
 
 Only the tables and sources under `paths` are published, with the sources they read and the
 metrics computed from them alone. The
-[finance example](examples/finance) is a whole project, with a board in three versions.
+[finance example](examples/finance) is a whole project, with two boards in three versions each.
 
 **For a site behind a login,** write `login = true`, put your proxy in front, and then ask
 for the site as a stranger would:

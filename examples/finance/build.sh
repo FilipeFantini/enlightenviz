@@ -9,4 +9,5 @@ cp target/run_results.json target/build_results.json
 dbt source freshness --quiet
 dbt docs generate --quiet
 dct render charts/revenue.yml charts/revenue_dark.yml charts/revenue_phone.yml \
+  charts/receivables.yml charts/receivables_dark.yml charts/receivables_phone.yml \
   --format html --output 'renders/{stem}.html'

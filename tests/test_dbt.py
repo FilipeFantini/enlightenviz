@@ -79,6 +79,24 @@ def test_an_owner_is_the_groups_or_the_one_in_meta(
     assert dbt.read(project.root / "target").tables[ORDERS].owner == owner
 
 
+@pytest.mark.parametrize(
+    ("meta", "address"),
+    [
+        ({"dbt_charts": {"board": "charts/sales/revenue.v2.yml"}}, "sales/revenue.v2"),
+        ({"dbt_charts": {"board": "charts/notes.md"}}, "notes"),
+        ({"dbt_charts": {"board": "dbt_packages/other/charts/revenue.yml"}}, None),
+        ({"dbt_charts": "written by hand"}, None),
+        ({}, None),
+    ],
+)
+def test_a_boards_address_comes_from_its_file(
+    project: DbtProject, meta: dict[str, object], address: str | None
+) -> None:
+    project.manifest["exposures"]["exposure.shop.revenue"]["config"]["meta"] = meta
+    project.write()
+    assert dbt.read(project.root / "target").exposures["revenue"].address == address
+
+
 def test_another_version_is_refused(project: DbtProject) -> None:
     project.manifest["metadata"]["dbt_schema_version"] = "https://schemas.getdbt.com/v13.json"
     project.write()

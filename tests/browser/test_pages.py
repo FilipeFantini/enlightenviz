@@ -211,6 +211,55 @@ def test_a_link_opens_a_new_tab_and_the_board_stays(browser: Browser, site: Path
         page.context.close()
 
 
+@pytest.mark.usefixtures("site")
+def test_a_board_opens_another_of_the_same_site(browser: Browser) -> None:
+    """With the links as dbt Charts wrote them, on a computer and on a phone."""
+    for width, kind in {1440: "light", 375: "phone"}.items():
+        page = browser.new_page(viewport={"width": width, "height": 900})
+        page.goto(f"{OURS}/boards/revenue.html")
+        for name in ("receivables", "revenue"):
+            with page.context.expect_page() as opened:
+                page.frame_locator(f"iframe.{kind}").locator(f'a[href="/{name}"]').click()
+            page = opened.value
+            page.wait_for_load_state()
+            assert page.url == f"{OURS}/boards/{name}.html"
+        page.context.close()
+
+
+@pytest.mark.usefixtures("site")
+def test_a_link_is_read_as_dbt_charts_reads_it(browser: Browser) -> None:
+    page = browser.new_page()
+    page.goto(f"{OURS}/boards/revenue.html")
+    boards = {name: name for name in ("top", "index", "sales/a", "sales/b c", "hr/index")}
+    page.locator(".board").evaluate(
+        "(e, boards) => { e.dataset.address = 'sales/a'; e.dataset.boards = boards; }",
+        json.dumps(boards),
+    )
+    links = {
+        "/top": "top",
+        "/top/": "top",
+        "/top.yml?line=Hardware#x": "top",
+        "../top.yaml": "top",
+        "../../../top.md": "top",
+        "a": "sales/a",
+        "b%20c": "sales/b c",
+        "b c.yml": "sales/b c",
+        "/": "index",
+        "/hr": "hr/index",
+        # Not in this site, not a board, or not ours to open.
+        "top": None,
+        "/salaries": None,
+        "/constructor": None,
+        "?line=Hardware": None,
+        "//example.com/top": None,
+        "mailto:top": None,
+        "javascript:top": None,
+    }
+    found = {link: page.evaluate("(link) => page(link) ?? null", link) for link in links}
+    assert found == links
+    page.context.close()
+
+
 def test_a_lineage_shrinks_on_a_computer_and_scrolls_on_a_phone(
     browser: Browser, site: Path
 ) -> None:
@@ -255,7 +304,7 @@ def test_the_search_finds_names_then_columns_then_descriptions(browser: Browser)
 def test_without_javascript_the_search_is_the_full_list(browser: Browser) -> None:
     page = browser.new_page(java_script_enabled=False)
     page.goto(f"{OURS}/search.html?q=revenue")
-    assert page.locator("#results > li").count() == 8
+    assert page.locator("#results > li").count() == 9
     page.context.close()
 
 

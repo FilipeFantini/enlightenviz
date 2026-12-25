@@ -1,6 +1,7 @@
 """What dbt knows: the tables, their columns and tests, and what reads them."""
 
 import json
+import re
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
@@ -64,6 +65,8 @@ class Exposure:
     description: str
     parents: tuple[str, ...]
     owner: Owner | None
+    # What another board of dbt Charts writes to link to it: `sales/revenue`.
+    address: str | None
 
 
 @dataclass(frozen=True)
@@ -113,6 +116,7 @@ def read(target: Path) -> Dbt:
             description=node["description"],
             parents=tuple(_through_metrics(node["depends_on"]["nodes"], declared)),
             owner=_owner(node["owner"]),
+            address=_address(node["config"].get("meta", {}).get("dbt_charts")),
         )
         for node in manifest["exposures"].values()
     }
@@ -134,6 +138,13 @@ def _through_metrics(parents: Iterable[str], declared: Mapping[str, Metric]) -> 
         tables = sorted(declared[parent].every_table) if parent in declared else [parent]
         found |= dict.fromkeys(tables)
     return found
+
+
+def _address(declared: object) -> str | None:
+    """Read the board's file, which `dct exposures` declares: `charts/sales/revenue.yml`."""
+    file = declared.get("board") if isinstance(declared, dict) else None
+    found = re.fullmatch(r"charts/(.+)\.(?:ya?ml|md|markdown)", str(file))
+    return found[1] if found else None
 
 
 def load(path: Path, version: str) -> dict[str, Any] | None:

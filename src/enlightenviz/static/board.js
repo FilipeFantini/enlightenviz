@@ -6,5 +6,20 @@ addEventListener("message", (event) => {
   if (!frames.some((frame) => frame.contentWindow === event.source)) return;
   if (!navigator.userActivation?.isActive) return;
   const link = String(event.data?.link);
-  if (/^https?:\/\//i.test(link)) open(link, "_blank", "noopener");
+  const found = /^https?:\/\//i.test(link) ? link : page(link);
+  if (found) open(found, "_blank", "noopener");
 });
+
+// The page of the board that dbt Charts would open: `/sales/revenue` from the root of the boards,
+// or `revenue.yml` from the directory of this one. Only a board of this site is found, and
+// what comes after a "?" is dropped, because a drawing cannot be filtered.
+function page(link) {
+  const { address, boards } = document.querySelector(".board").dataset;
+  const root = "http://boards.invalid/";
+  if (link.startsWith("?") || !URL.canParse(link, root + address)) return undefined;
+  const url = new URL(link, root + address);
+  if (url.origin !== new URL(root).origin) return undefined;
+  const name = decodeURI(url.pathname.slice(1)).replace(/(\.ya?ml|\.md|\.markdown|\/)$/, "");
+  const pages = new Map(Object.entries(JSON.parse(boards)));
+  return pages.get(name) ?? pages.get(name ? `${name}/index` : "index");
+}

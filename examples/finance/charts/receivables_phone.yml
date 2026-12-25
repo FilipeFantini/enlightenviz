@@ -1,0 +1,9 @@
+extends: ./_receivables.yml
+style: {frame: {max_width: 390}}
+rows:
+  - text: "All that was invoiced, paid or not, is in [Revenue](/revenue)."
+  - cols: [open, invoices]
+  - oldest
+  - months
+  - lines
+  - countries

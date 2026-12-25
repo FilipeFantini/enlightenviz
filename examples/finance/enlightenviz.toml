@@ -13,6 +13,12 @@ drawing = "renders/revenue.html"
 dark = "renders/revenue_dark.html"
 phone = "renders/revenue_phone.html"
 
+[[project.board]]
+name = "receivables"
+drawing = "renders/receivables.html"
+dark = "renders/receivables_dark.html"
+phone = "renders/receivables_phone.html"
+
 [[site]]
 output = "dist/public"
 login = false

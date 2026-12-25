@@ -33,7 +33,7 @@ queries:
 charts:
   revenue: {type: kpi, query: this_year, value: revenue, label: Revenue in 2026}
   invoices: {type: kpi, query: this_year, value: invoices, label: Invoices in 2026}
-  open: {type: kpi, query: this_year, value: open_amount, label: Still to be paid}
+  open: {type: kpi, query: this_year, value: open_amount, label: Still to be paid, link: /receivables}
   trend: {type: line, query: by_month, title: Revenue by Month}
   lines: {type: bar, query: by_line, title: Revenue by Product Line}
   countries: {type: table, query: by_country, title: Revenue by Country}

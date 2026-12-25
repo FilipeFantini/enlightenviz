@@ -132,7 +132,8 @@ class DbtProject:
             "columns": {},
         }
 
-    def exposure(self, name: str, parents: list[str]) -> None:
+    def exposure(self, name: str, parents: list[str], *, board: str | None = None) -> None:
+        meta = {"dbt_charts": {"board": board or f"charts/{name}.yml", "queries": {}}}
         self.manifest["exposures"][f"exposure.shop.{name}"] = {
             "unique_id": f"exposure.shop.{name}",
             "name": name,
@@ -140,6 +141,7 @@ class DbtProject:
             "owner": {"name": "Finance", "email": None},
             "description": "",
             "depends_on": {"macros": [], "nodes": parents},
+            "config": {"enabled": True, "tags": [], "meta": meta},
         }
 
     def check(
