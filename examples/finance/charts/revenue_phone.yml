@@ -1,0 +1,8 @@
+extends: ./_revenue.yml
+style: {frame: {max_width: 390}}
+rows:
+  - cols: [revenue, invoices]
+  - open
+  - trend
+  - lines
+  - countries

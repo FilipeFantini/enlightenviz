@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% set section = "tables" %}
+{% block title %}{{ table.name }}{% endblock %}
+{% block content %}
+<p class="above">{% for project in projects %}<a href="{{ root }}tables.html#{{ project.id }}">{{ project.title }}</a>{{ ", " if not loop.last }}{% endfor %} · {{ table.kind }}</p>
+<h1>{{ table.name }}</h1>
+{{ table.description|prose or "<p class=\"missing\">No description in dbt.</p>"|safe }}
+<div class="lineage" role="region" aria-label="Lineage of {{ table.name }}" tabindex="0">
+<svg width="{{ "%g"|format(drawing.width) }}" height="{{ "%g"|format(drawing.height) }}" role="group" aria-label="What {{ table.name }} reads, on the left, and what reads it, on the right">
+{% for line in drawing.lines %}
+{% if line.lit %}
+<path class="edge" d="{{ line.path }}"/><path class="lit" d="{{ line.path }}"/>
+{% else %}
+<path class="off" d="{{ line.path }}"/>
+{% endif %}
+{% endfor %}
+{% for box in drawing.boxes %}
+{% set kind = "this table" if box.id == table.id else view.tables[box.id].kind if box.id in view.tables else "board" %}
+{% if box.id != table.id %}<a href="{{ root }}{{ view.pages[box.id] }}">{% endif %}
+<g class="box{{ " here" if box.id == table.id }}{{ " on" if box.lit }}" transform="translate({{ "%g %g"|format(box.x, box.y) }})"><title>{{ names[box.id] }}</title><rect width="{{ "%g"|format(box.width) }}" height="44" rx="6"/><text x="11" y="19">{{ box.label }}</text><text class="kind" x="11" y="35">{{ kind }}</text></g>
+{% if box.id != table.id %}</a>{% endif %}
+
+{% endfor %}
+</svg>
+</div>
+{% if drawing.hidden %}<p class="missing">{{ drawing.hidden }} more on this path, too far away to be drawn.</p>{% endif %}
+{% if view.unseen[table.id] %}<p class="missing">It also reads {{ view.unseen[table.id] }} table{{ "s" if view.unseen[table.id] > 1 }} that this site does not show.</p>{% endif %}
+<h2>Columns</h2>
+{% if table.columns %}
+{% if not has_catalog %}<p class="missing">Without dbt's catalog.json, only the documented columns are here, and their types may be missing.</p>{% endif %}
+<div class="wide" role="region" aria-label="Columns of {{ table.name }}" tabindex="0">
+<table>
+<thead><tr><th scope="col">Column</th><th scope="col">Type</th><th scope="col">Meaning</th><th scope="col">Tests</th></tr></thead>
+<tbody>
+{% for column in table.columns %}
+<tr><th scope="row">{{ column.name }}</th><td>{{ column.type or "" }}</td><td class="text">{{ column.description|prose }}</td><td>{{ column.tests|join(", ") }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% else %}
+<p class="missing">dbt's files list no column of this table{{ "" if has_catalog else ": there is no catalog.json" }}.</p>
+{% endif %}
+{% endblock %}

@@ -45,3 +45,24 @@ jobs:
             lycheeverse/lychee@sha256:eaff3e0a13603c9a701accfcc84f44158bb77bf36ecfa4622b626056c3463892 \
             --offline --include-fragments --hidden --no-progress './**/*.md' \
             || { echo "::error::A link points to a file or a heading that does not exist. Fix the path or the #anchor named above."; exit 1; }
+
+  # Both scripts are the ones a person runs: a failure here repeats on any machine.
+  code:
+    name: code
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: dev/check.sh
+
+  example:
+    name: example
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: dev/example.sh

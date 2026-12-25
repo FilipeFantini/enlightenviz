@@ -1,0 +1,21 @@
+version: 2
+
+sources:
+  - name: erp
+    schema: main_erp
+    tables:
+      - name: invoices
+        description: The invoices, as the ERP exports them. Here they are invented, and loaded from a seed.
+        columns:
+          - name: invoice_id
+            description: The number printed on the invoice.
+          - name: amount
+            description: Invoice total in US dollars.
+
+models:
+  - name: stg_erp__invoices
+    description: The invoices with their types corrected. One row per invoice.
+    columns:
+      - name: invoice_id
+        description: The number printed on the invoice. The primary key.
+        data_tests: [unique, not_null]

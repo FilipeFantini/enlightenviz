@@ -1,0 +1,17 @@
+title = "EnlightenViz"          # the name at the top of every page
+
+[[project]]
+id = "finance"
+title = "Finance"
+question = "How much did we invoice, and how much is still to be paid?"
+paths = ["models/staging", "models/marts"]
+
+[[project.board]]
+name = "revenue"                # its name in dbt: the exposure
+drawing = "renders/revenue.html"
+dark = "renders/revenue_dark.html"
+phone = "renders/revenue_phone.html"
+
+[[site]]
+output = "dist/public"
+projects = ["finance"]

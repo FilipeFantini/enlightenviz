@@ -1,0 +1,28 @@
+version: 2
+
+models:
+  - name: fct_revenue
+    description: |
+      One row per invoice issued, with its amount and whether it was paid.
+
+      Revenue is counted when the invoice is issued, not when it is paid: use `is_paid` for the other view.
+    columns:
+      - name: invoice_id
+        description: The number printed on the invoice. The primary key.
+        data_tests: [unique, not_null]
+      - name: issued_on
+        description: When the invoice was issued.
+      - name: revenue_month
+        description: The first day of the month in which the invoice was issued.
+      - name: product_line
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [Subscriptions, Services, Hardware]
+      - name: amount
+        description: Invoice total in US dollars.
+        data_tests: [not_null]
+      - name: is_paid
+        description: Whether the invoice was paid by the time of the export.
+  - name: agg_revenue_monthly
+    description: Revenue and number of invoices by month.

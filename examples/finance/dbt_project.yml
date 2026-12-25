@@ -1,0 +1,12 @@
+name: finance
+version: "1.0"
+profile: finance
+seeds:
+  finance:
+    +schema: erp
+models:
+  finance:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table

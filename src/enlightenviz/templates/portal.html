@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% set section = "boards" %}
+{% block title %}Boards{% endblock %}
+{% block content %}
+{% for project in view.projects %}
+<section id="{{ project.id }}">
+<h1>{{ project.title }}</h1>
+<p class="question">{{ project.question }}</p>
+{% if project.boards %}
+<ul class="cards">
+{% for chosen in project.boards %}
+{% set exposure = view.exposures[chosen.name] %}
+<li><a href="{{ view.pages[exposure.id] }}">{{ exposure.title }}</a>
+{{ exposure.description|prose }}</li>
+{% endfor %}
+</ul>
+{% endif %}
+<p><a href="tables.html#{{ project.id }}">{{ view.tables_of[project.id]|length }} tables</a></p>
+</section>
+{% endfor %}
+{% endblock %}

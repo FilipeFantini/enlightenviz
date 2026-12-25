@@ -1,0 +1,39 @@
+# The queries and the charts, shared by the three drawings of this board.
+title: Revenue
+source: warehouse
+
+queries:
+  this_year:
+    sql: |
+      select
+        sum(amount) as revenue,
+        count(*) as invoices,
+        sum(case when not is_paid then amount else 0 end) as open_amount
+      from {{ ref('fct_revenue') }}
+      where issued_on >= '2026-01-01'
+    formats: {revenue: currency, open_amount: currency}
+  by_month:
+    sql: select revenue_month, revenue from {{ ref('agg_revenue_monthly') }} order by revenue_month
+    formats: {revenue: currency}
+  by_line:
+    sql: |
+      select product_line, sum(amount) as revenue
+      from {{ ref('fct_revenue') }}
+      group by product_line
+      order by revenue desc
+    formats: {revenue: currency}
+  by_country:
+    sql: |
+      select country, count(*) as invoices, sum(amount) as revenue
+      from {{ ref('fct_revenue') }}
+      group by country
+      order by revenue desc
+    formats: {revenue: currency_whole}
+
+charts:
+  revenue: {type: kpi, query: this_year, value: revenue, label: Revenue in 2026}
+  invoices: {type: kpi, query: this_year, value: invoices, label: Invoices in 2026}
+  open: {type: kpi, query: this_year, value: open_amount, label: Still to be paid}
+  trend: {type: line, query: by_month, title: Revenue by Month}
+  lines: {type: bar, query: by_line, title: Revenue by Product Line}
+  countries: {type: table, query: by_country, title: Revenue by Country}

@@ -1,0 +1,8 @@
+sources:
+  warehouse:
+    type: dbt_profile
+    profile: finance
+    target: dev
+exposures:
+  owner:
+    name: Finance
