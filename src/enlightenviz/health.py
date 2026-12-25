@@ -86,7 +86,7 @@ def read(target: Path, chosen: Path | None) -> Health:
     return Health(
         results=results,
         ran_at=_time(run["metadata"]["generated_at"]) if run and not missing else None,
-        command=command,
+        command=command if run and not missing else "",
         missing=missing,
         freshness={
             result["unique_id"]: _freshness(sources_file, result)

@@ -43,7 +43,8 @@ The two that run code are scripts, and only need Docker:
 
 ```
 dev/check.sh          # `code`; with --fix, it corrects the format first
-dev/example.sh        # `example`; the site stays in examples/finance/dist/public
+dev/example.sh        # `example`: the finance example, in examples/finance/dist/public,
+                      # and dbt's jaffle-shop
 ```
 
 A check says how to fix what it found. Coverage is measured, not enforced: a percentage is

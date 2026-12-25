@@ -6,8 +6,8 @@ new decision of the operator's, not an edit.
 **Built so far,** from section 3: the pages of the boards, the tables and the metrics, the
 lineage, the health, the search, the JSON next to the pages, errors as JSON, the choice of
 projects for each site, light and dark, `login` and `check`.
-**Not yet:** `jaffle-shop` as the second project, the count and the memory test of section 10,
-and the first release.
+**Not yet,** from section 10: the look, approved by the operator. After it, the demo and the
+first release.
 
 ## 1. What this is
 
@@ -118,7 +118,9 @@ enlightenviz build   -> dist/public/       to a public file host
   never read as a result. In its usual place, the page says so; named by `run_results`,
   the build stops.
 - **dbt 2** (2.0.20, tried on 2026-12-25 with `jaffle-shop`) writes the same manifest and the
-  same results as dbt 1.12. It writes `catalog.json` only with `--write-catalog`.
+  same results as dbt 1.12. It writes `catalog.json` only with `--write-catalog`, and
+  `dbt docs generate` with that option wrote none after a `dbt build`, in every try;
+  `dbt compile --write-catalog` always did.
 - **A metric's page** has its description, its type, and its path from the sources, through
   the metrics it is made of. How it is computed is SQL, so it is shown when `show` has
   `sql`. A metric that dbt marks as private has no page, since it exists to
@@ -268,7 +270,8 @@ zero.
 - **Text from dbt is data.** Descriptions are escaped. Markdown is limited to a
   small subset with no HTML.
 - **A strict content security policy** on our pages: scripts, styles, fonts and
-  images only from the site's own files, none inline.
+  images only from the site's own files, none inline. A form may only open a page of the
+  site, which is how the search box works.
 - **A board is another tool's HTML,** with its own scripts. It opens in a
   sandboxed frame, under a policy that lets it load nothing (section 5). A board
   written to attack the page could not read it, its cookies or its storage, fetch from
