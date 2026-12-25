@@ -19,9 +19,12 @@ A vulnerability goes through [SECURITY.md](SECURITY.md), not an issue.
    result) and what was not checked.
 3. A fix for a defect that reached `main` links the pull request that introduced it, and
    says which check now catches it, or why none can. That is how the reviewer is measured.
-4. It merges, squashed, when the required checks pass and a reviewer that did not write it
-   approves. For an agent's work that is the [reviewer](.claude/agents/reviewer.md), whose
-   verdict is posted on the pull request.
+4. It merges, squashed, when the required checks pass. One of them is a
+   [reviewer](.claude/agents/reviewer.md), an agent that did not write the change and posts
+   its verdict on the pull request.
+
+**From a fork,** `agent review` fails on purpose, because it holds a credential. I read the
+change myself and bring your commits, with your name on them, to a branch here.
 
 Agents also follow [`AGENTS.md`](AGENTS.md).
 
@@ -31,6 +34,7 @@ Agents also follow [`AGENTS.md`](AGENTS.md).
 |---|---|---|
 | `secret scan` | A credential anywhere in the history (gitleaks) | yes |
 | `doc links` | A link to a file or a heading that does not exist (lychee) | yes |
+| `agent review` | A defect the other checks cannot see. Markdown alone is not reviewed, except the design and the agents' instructions | yes |
 | CodeQL | Unsafe patterns in the workflows | no: it does not run on Dependabot's pull requests |
 
 **The first code brings its own checks,** in the same pull request: format, lint, types,
@@ -44,10 +48,10 @@ These live on GitHub, not in a file. They are listed so that a change to them is
 
 | Setting | State |
 |---|---|
-| Ruleset on `main` | Pull request, both required checks, and review threads resolved; no force push, no deletion, nobody bypasses it |
+| Ruleset on `main` | Pull request, the three required checks, and review threads resolved; no force push, no deletion, nobody bypasses it |
 | Merge | Squash only, auto-merge allowed; the branch is deleted |
 | Secret scanning, push protection | On |
 | Dependabot | Alerts and security updates on; [weekly updates](.github/dependabot.yml) of the actions |
 | CodeQL default setup | On, for the workflows |
 | Private vulnerability reporting | On |
-| Actions | Pinned by full commit; the token only reads; a run from any outside contributor waits for approval |
+| Actions | Pinned by full commit; the token only reads, except that `agent review` comments on pull requests; a run from any outside contributor waits for approval, except `agent review`, which stops at a fork |

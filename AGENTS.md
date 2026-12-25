@@ -44,10 +44,9 @@ documents, pull requests, log messages.
 
 - One branch and one pull request per change; the smallest coherent change.
 - Documentation changes in the same commit as the behaviour it describes.
-- A pull request is merged when CI is green and a reviewer that did not write
-  the change approved it. An agent asks the reviewer in
-  [`.claude/agents/reviewer.md`](.claude/agents/reviewer.md) and posts its verdict
-  on the pull request.
+- A pull request is merged when CI is green. The required check `agent review` runs
+  the reviewer in [`.claude/agents/reviewer.md`](.claude/agents/reviewer.md), which
+  did not write the change, and posts its verdict on the pull request.
 - Commits end with a `Co-Authored-By:` line naming the agent and model.
 - Builds and tests run in containers, with clearly named images and
   containers, removed when done. No toolchain is installed on the host.
