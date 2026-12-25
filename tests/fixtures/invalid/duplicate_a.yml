@@ -1,9 +1,0 @@
-board: twin
-title: First
-queries:
-  a:
-    sql: select 1 as one
-charts:
-  - title: A
-    query: a
-    echarts: {series: [{type: bar}]}

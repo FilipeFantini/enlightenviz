@@ -1,273 +1,273 @@
-# Design — enlightenviz
+# Design — EnlightenViz
 
-**Status:** approved by the operator on 2026-11-13. A change to sections 3, 4
-or 10 is a new decision of the operator's, not an edit.
+**Status:** approved by the operator on 2026-12-25. Nothing in it is built yet. A
+change to sections 3, 4 or 10 is a new decision of the operator's, not an edit.
 
-**Date:** 2026-11-12
+**Replaces:** the design of 2026-11-12, a live dashboard server. Its text and its
+code are in the Git history, last at commit `d348898`. Section 12 says why.
 
 ## 1. What this is
 
-A small server that draws dashboards written as code. A dashboard is a text
-file in Git: SQL the author wrote, and a description of the charts. The server
-runs that SQL against a database as a read-only user, and a visitor's browser
-draws the charts, with filters, and with updates pushed as new data arrives.
+A command that reads what dbt already wrote and builds one static website: the
+boards, the tables and their columns, the metrics, the lineage and the health of
+a data project, in one design.
 
-It exists because of one gap, found while building a data platform on an 8 GB
-node ([Lagom](https://github.com/FilipeFantini/lagom), ADR-0041): no tool found
-on 2026-11-12 was at once
+*Static* means plain files. No server of ours answers a visit, and no query runs
+when a page is opened.
 
-1. dashboards as code,
-2. batch and streaming,
-3. small enough to sit beside the data platform it serves,
-4. safe to expose to the internet,
-5. open source.
+It exists because an open source data stack has a tool for each stage
+(ingestion, transformation, orchestration, charts) and none for the last one:
+the place where a person arrives. Today that place is a set of links to tools
+that do not look alike:
 
-Static tools (Evidence, a `dct render` page) meet 1, 3 and 5 and have no
-streaming. Server BI tools (Lightdash, Superset, Metabase) meet 4 and 5, keep a
-dashboard's state in their own database, refresh on an interval, and cost 600
-MB to 1 GB or more. Grafana meets 2 to 5 as an observability product, not a
-data product. This list is from documentation and one spike, not from a full
-survey; section 11 says what reverses the decision.
+- **dbt's own documentation** has the models, the lineage and the metrics, with
+  an interface of its own, and no board in it.
+- **dbt Charts** draws boards as code. Its documentation says not to host its
+  preview server, which has no login; live hosting with access control is its
+  paid platform.
+- **docglow** (MIT) builds a better static catalog from the same files. Its
+  README, read on 2026-12-25, mentions no boards and no dbt metrics.
+- **Lightdash, Superset, Metabase** are servers with a database of their own.
+  Lightdash used 1.1 GiB at rest when Lagom measured it (Lagom's ADR-0043).
+
+[Lagom](https://github.com/FilipeFantini/lagom) wrote such a portal for itself
+(its ADR-0063 and ADR-0066). It is made to measure: it names Lagom's projects,
+its tools and its scheduler. This project is that portal as a component.
+
+**For whom:** a person or a small team that runs dbt, wants one address to share,
+and does not want to operate another server.
 
 ## 2. Principles
 
-- **A dashboard is a declaration, not a program.** It can be validated,
-  compared and reviewed without being run.
-- **The browser never sends SQL.** It names a query the board declares and
-  gives typed parameters.
-- **Small is a requirement.** Resident memory is measured in CI and has a
-  ceiling (section 10).
-- **Nothing leaves.** The server and the page make no request to any host the
-  operator did not configure. No telemetry.
-- **Standards over inventions.** An open chart library, the Postgres wire
-  protocol for data, OpenID Connect for login, dbt's artifacts for lineage.
-  This project is the thin layer between them.
-- **Written to be driven by an agent.** Every rule a board must follow is in a
-  published schema, and every failure names the file, the line and the fix.
-- **Fail loudly.** A query that fails or returns nothing is an error state the
-  visitor sees and the build catches, never an empty chart that looks like a
-  zero.
-- **Beautiful and alive, by default.** The operator's requirement of
-  2026-11-13: a board looks finished without its author styling anything, and
-  it moves. A change of filter or a new row is an animated transition, not a
-  redraw. A few visuals done very well, not many done adequately.
+- **Few parts.** The safest dependency is the one that is not there. Each one
+  added is a decision with a reason (section 8).
+- **Read, never run.** It reads files. It does not run dbt, does not run the
+  chart tool, does not connect to a database and holds no credential.
+- **One look.** A board, a table and a metric are pages of the same site.
+- **Configuration, not code.** A second dbt project works by writing one file.
+- **Nothing leaves.** The site loads nothing from another host. No telemetry.
+- **Fail loudly.** A file that is missing, stale or of an unknown version stops
+  the build or is stated on the page. It is never guessed.
+- **Private until said otherwise.** What is published is a list of what may be,
+  not a list of what may not.
 
 ## 3. Scope of v0
 
-The first version does exactly this, and is judged on it (section 10).
-
-- **Boards as files.** One YAML file per board: named queries, their typed
-  parameters, charts as ECharts options bound to a query, filters
-  bound to parameters, text.
-- **One data source: Postgres**, through a read-only role.
-- **A server** with four kinds of route: a board's page, a query's result as
-  JSON, a query's updates as a stream, and health.
-- **Filters in the page:** a filter changes a parameter, the browser asks for
-  the query again.
-- **A house theme:** type, colour (light and dark), spacing and motion come
-  with the tool and apply to every chart. Hover shows the value; a selection
-  in one chart can filter another. Each visual is reviewed as an image before
-  it is released, and the operator judges the look by eye.
-- **Live updates:** a chart may declare an interval or a Postgres notification
-  channel; the server pushes new results over Server-Sent Events (one HTTP
-  response kept open, which every browser and proxy already supports).
-- **A command line:** `validate` (schema, SQL parameters, chart fields against
-  the query's columns), `render` (a board's data as JSON, for tests and for
-  agents), `serve`.
-- **One container image**, running as a non-root user on a read-only file
-  system.
+- **`enlightenviz build`** reads dbt's files and one `enlightenviz.toml`, and
+  writes a directory that any file host can serve.
+- **Pages:**
+  - the portal: each project with its question, its boards and its health;
+  - a table: description, columns, types, tests, owner, and its lineage;
+  - a metric: description, type, and the tables it is computed from;
+  - a board, inside the same frame, with the tables it reads;
+  - health: the last result of each model and test, and the age of each source.
+- **Lineage from the source to the board,** by table. A page shows the
+  neighbourhood of its subject, not the whole project in one drawing.
+- **Search** by name and description, in the browser.
+- **With or without login, chosen per site.** One configuration can build
+  several sites: a public one and one to be placed behind a login. The login
+  itself is the proxy's (section 7).
+- **`enlightenviz check <address>`** asks for a page without credentials, and
+  fails when a site declared `login = true` answers it.
+- **Light and dark,** from 375 to 1440 px, usable by keyboard.
 
 ## 4. What it will not do
 
-Written down so that a request for any of these is a new decision, not a
-drift.
+Written down so that a request for any of these is a new decision, not a drift.
 
-- No visual editor. A board is edited as text.
-- No users, groups or passwords of its own. Login, when it comes, is delegated
-  (section 7).
-- No ad-hoc SQL from a visitor, and no SQL console.
-- No semantic layer. Metrics are defined upstream, in dbt.
-- No chart grammar of its own. If the chart library cannot draw it, the board
-  does not have it.
-- No transformation, scheduling or caching of data at rest. It reads what is
-  served to it.
-- No write to any data source, ever.
-- No connector written here for a source that a standard already reaches.
-- No plugin system in v0.
+- No server, no database, no user accounts or passwords.
+- No live data and no query from a visitor. A page is as new as its last build,
+  and says when that was.
+- No charts of its own. A chart tool draws the boards; dbt Charts is the first.
+- No metric definitions of its own. They are written in dbt.
+- No editing in the browser.
+- No orchestration. The scheduler that runs dbt runs this too.
+- No plugin system, and no npm package.
+
+Later, each by its own decision: lineage by column, adapters for a scheduler's
+run history (Dagster first), filters in the browser, a page to explore metrics.
 
 ## 5. How it works
 
 ```
-board.yml  --validate-->  server (read-only role)  -->  Postgres
-                               |  page, JSON, event stream
-                               v
-                           browser: the chart library draws; filters set parameters
+dbt build            -> run_results.json   results of models and tests
+dbt source freshness -> sources.json       age of the sources
+dbt docs generate    -> manifest.json      models, metrics, exposures, lineage
+                        catalog.json       the columns' real types
+dct render           -> boards/*.html      the boards, already drawn
+
+enlightenviz build   -> dist/public/       to a public file host
+                        dist/internal/     to a file host behind a login
 ```
 
-1. At start, the server loads the boards and prepares each declared query. A
-   board that fails validation stops the start.
-2. A visitor opens a board. The server sends a page with the chart
-   specifications and no data.
-3. The browser asks for each query by name, with the filters' values. The
-   server checks each value against the parameter's declared type and range,
-   binds it to the prepared statement, runs it under a statement timeout and a
-   row limit, and answers with JSON and a cache header.
-4. For a live chart, the browser opens an event stream; the server runs the
-   query again on the declared trigger and pushes the result if it changed.
+- The **manifest** is the file where dbt records everything the project declares.
+  An **exposure** is dbt's word for something that consumes tables, such as a
+  board; `dct exposures` writes one per board, and that is what joins a board to
+  the lineage.
+- Only the manifest is required. Without another file, its part of the page says
+  what is missing.
+- Each dbt command can overwrite `run_results.json`, so the pipeline keeps the
+  copy that `dbt build` wrote. The page shows the time inside the file.
+- The manifest has a schema version. The build accepts the versions it is tested
+  with (v12 first, the one dbt 1.12 writes) and stops at any other.
+- The lineage is laid out during the build and written as SVG, so the page needs
+  no graph library.
 
-State: the server holds none between requests except its connection pool and
-its open streams. Boards come from the image or a mounted directory.
+A sketch of the configuration, to be settled by the first slice:
 
-**A sketch of a board,** to be settled by the schema in v0, not by this
-document (the first slice's schema already differs: it has no `source` or
-`refresh` yet, a chart's key is `echarts`, and `docs/boards.md` is the format
-that is true):
+```toml
+title = "Lagom"
 
-```yaml
-board: earthquakes
-title: Earthquakes, last 30 days
-source: serving
-queries:
-  by_day:
-    sql: |
-      select day, region, events
-      from earthquakes_daily
-      where day >= $from and region = any($regions)
-    params:
-      from:    {type: date, default: "-30d"}
-      regions: {type: "list<text>", from: regions}
-    refresh: {every: 60s}
-charts:
-  - title: Events a day
-    query: by_day
-    echarts:
-      xAxis: {type: time}
-      yAxis: {type: value}
-      series:
-        - type: bar
-          encode: {x: day, y: events}
+[[project]]
+id = "seismic"
+title = "Earthquakes"
+question = "Where, how deep and how strong were the last 30 days?"
+models = "marts/seismic"
+
+[[site]]
+output = "dist/public"
+login = false
+projects = ["seismic"]
+
+[[site]]
+output = "dist/internal"
+login = true
+projects = "all"
+show_sql = true
 ```
 
 ## 6. Built for agents
 
-- **A JSON Schema of the board format,** published with each release.
-- **`validate` is complete:** it checks the schema, that every parameter a
-  query uses is declared, and that every field a chart draws is a column the
-  query returns. Against a live source it also prepares each statement.
-- **Errors are structured:** file, line, rule, and what to change; as text and
-  as JSON.
-- **`render` is deterministic:** the same data gives the same output, so an
-  agent, or a test, can compare a board's numbers with their source.
-- **One page of documentation an agent can read whole.**
+- Errors name the file, the key, the rule and the fix, as text or JSON.
+- The same input gives the same output, byte for byte, so a change can be
+  compared.
+- The site carries its data as JSON next to the pages, so an agent reads what a
+  person sees.
 
-## 7. dbt
+## 7. With or without login
 
-dbt Core is the standard this is built to sit beside. Only its open artifacts
-are read; nothing depends on a dbt engine.
+The build makes a separate directory for each site, because hiding is not
+enough: a page nobody links to can still be opened by its address, and a search
+index lists every name in it.
 
-- **`ref()` in a board's SQL** is resolved from `manifest.json`.
-- **Contracts:** where a model declares its columns and types, `validate`
-  checks a board's queries against them. A renamed column fails a build, not a
-  page.
-- **Exposures:** the tool writes a dbt exposure for each board, so a board
-  appears in dbt's lineage and in any orchestrator that reads it.
-- **Freshness:** a board can show, and `validate` can test, the age of what it
-  reads.
+- **`login = false`:** only the listed projects. A table outside them does not
+  appear in a page, in the lineage, in the search index or in the JSON. SQL,
+  file paths and owners' e-mails are left out unless asked for.
+- **`login = true`:** the same build with what the operator chose to include,
+  placed behind a proxy that asks who is there: Cloudflare Access, oauth2-proxy,
+  or the host's own. **The files do not protect themselves.** Served without the
+  proxy, they are public.
+- `check` exists for that last sentence. It must be run on every address that
+  reaches the files: a file host often gives a second one that the proxy does
+  not cover.
 
-All four are optional: a board over a plain Postgres database needs no dbt.
-**None of them is in v0:** its criteria (section 10) are met over plain
-Postgres tables, and each one adds a way to fail before the server is proven.
-`ref()` and contracts are the first work after v0.
+Different access for different people means one more site, not a rule per board.
 
 ## 8. Security
 
-### What is protected, and from whom
+**No vulnerability can be promised away. What can be chosen is how much there is
+to attack.**
 
-| Asset | Threat | Answer |
-|---|---|---|
-| The database behind the boards | A visitor runs SQL of their own | The browser sends a query's name and typed values. Values are bound, never concatenated. |
-| | A visitor exhausts it | Statement timeout, row limit, a bounded connection pool, a limit on open streams; rate limits belong to the proxy in front. |
-| | The server is taken over | Its role is read-only and sees only what a board needs; the transaction is read-only as well. |
-| Data a visitor may not see | A private board is opened without login | Login is delegated to OpenID Connect; a board declares who may open it. Not in v0, which serves public data only and says so. |
-| | One viewer reads another's rows | The server passes the identity to the database, and the database's row-level rules decide. Not in v0. |
-| The source's credentials | They leak through a file, a log or an error | Read from the environment or a file, never from a board; never printed; certificate authentication to Postgres is supported so that no password exists. |
-| The operator's privacy | The tool reports home | No telemetry, no update check, no font or script from another host. A test in CI runs the server with the network closed. |
-| The user of a release | A tampered binary or dependency | Signed images and binaries, a bill of materials with each release, dependencies audited in CI, a minimal base image. |
+| Where | What is there |
+|---|---|
+| A visit | Files. No process of ours, no query, no credential. |
+| The build | Python's standard library, Jinja2 and MarkupSafe. Configuration is TOML and dbt's files are JSON, which the standard library reads. |
+| The chart tool | Not a dependency. `dbt-charts` 0.11.1 brings 86 packages as Lagom locks it (itself included); they stay in the pipeline's environment, and this tool reads only the files it wrote. |
 
-### Defaults
+On 2026-12-25 the OSV database listed no known vulnerability for the locked
+versions of either set (3 packages with PyYAML included, and 86). The difference
+is not today's count. It is how many projects must stay healthy for it to remain
+zero.
 
-Secure settings are the defaults and weakening one is explicit: read-only
-transactions, TLS to the source with the server's name verified, a strict
-content security policy on every page, no directory listing, no debug route in
-a release build.
-
-### Reports
-
-A `SECURITY.md` says how to report a vulnerability privately before the first
-release.
+- **The budget is a gate.** CI fails when a third runtime package appears, and
+  when a known vulnerability affects one of the two.
+- **Text from dbt is data.** Descriptions are escaped. Markdown is limited to a
+  small subset with no HTML.
+- **A strict content security policy** on our pages: scripts, styles, fonts and
+  images only from the site's own files, none inline.
+- **A board is another tool's HTML,** with its own scripts. It opens in a
+  sandboxed frame, apart from the page around it. The build refuses a board that
+  loads from another host.
+- **Releases** are built in CI, signed, with a bill of materials. `SECURITY.md`
+  comes before the first one.
 
 ## 9. Technology
 
-Candidates; each is confirmed or replaced by the first working slice, and the
-choice recorded.
-
-| Piece | Candidate | Why |
+| Piece | Choice | Why, and what it costs |
 |---|---|---|
-| Server | Rust | One static binary, no runtime, resident memory in the tens of MiB, memory safety checked by the compiler, which also checks an agent's code before it runs. Go is the alternative if Rust slows the work. |
-| Charts | **Apache ECharts**, drawn in the browser | Chosen by the operator on 2026-11-13 from the same board drawn in ECharts and in Vega-Lite ([the comparison](review/chart-library/README.md)). ECharts animates a change of data by itself and runs under the strict content security policy as it is; Vega-Lite has no transitions, so the motion had to be written here, and it needs a slower interpreter mode under that policy. The cost accepted: about 100 KB more script (gzip), and a specification with no published schema, so `validate` checks the fields a chart reads and little else. Served from the binary, not from a CDN. |
-| First source | Postgres wire protocol | Covers Postgres and the databases that speak it. |
-| Later sources | ADBC, an embedded DuckDB | Open standards that reach warehouses and files without a connector written here. Not in v0. |
-| Live updates | Server-Sent Events | Plain HTTP; no second protocol for proxies to carry. |
-| License | Apache-2.0 | Permissive, with a patent grant. |
+| Language | Python 3.11 or later | dbt's users have it, and Lagom's portal (about 840 lines) is the starting point. Rust, the language of the earlier server, would be one binary with no interpreter; the cost would be rewriting that portal and fewer people able to contribute. |
+| Pages | Jinja2 | Escapes text by default. dbt 1.x already depends on it, so installing this beside dbt adds only this package. |
+| Browser | HTML, CSS, one small script | Everything except search works without JavaScript. |
+| Lineage | SVG laid out in the build | No graph library. The cost: our own layout code, and no dragging of nodes. |
+| Boards | dbt Charts' HTML | The first tool supported. The contract is a file and an exposure, so another tool can fit. |
+| License | Apache-2.0 | As now. |
 
 ## 10. Done, and abandoned
 
-**v0 is done when,** in Lagom's staging environment:
+**v0 is done when:**
 
-1. the earthquakes board is served from the `serving` database with a region
-   filter that changes its numbers;
-2. one chart updates without a reload when a row is inserted;
-3. `validate` fails on a board that names a column its query does not return;
-4. resident memory stays under **64 MiB** after 1,000 page views, with no
-   growth between the 100th and the 1,000th;
-5. the server holds no more connections than its pool's limit after those
-   views;
-6. the closed-network test passes.
+1. two dbt projects have their site from configuration alone, with no change to
+   the code: Lagom, and `dbt-labs/jaffle-shop`, which is not ours and declares
+   metrics;
+2. every table, column, metric and exposure in scope is in the site: CI counts
+   them in the manifest and in the output;
+3. a public site holds no name from outside its projects: a test searches every
+   output file for them;
+4. the site makes no request to another host, tested in a browser with the
+   network closed;
+5. there are two runtime packages, and neither has a known vulnerability;
+6. a generated project of 1,000 models builds under 256 MiB of peak memory;
+7. the operator approves the look, by eye, on a computer and on a phone.
 
-**The project is abandoned, and Lagom returns to its static page, when** any of
-these is true:
+**The project is abandoned when** any of these is true:
 
-- v0 is not done by **2026-12-20**;
-- criterion 4 or 5 cannot be met without a redesign;
-- an existing tool is found that covers the five requirements of section 1.
+- v0 is not done by **2027-01-31**;
+- the second project needs code of its own;
+- a tool is found that shows boards, tables, metrics, lineage and health in one
+  static, open source site.
 
-Abandoning it is a recorded decision, not a failure to hide.
+**Six months after the first release,** if nobody but Lagom uses it, it stays a
+component of Lagom and gets fixes only.
 
 ## 11. Risks
 
-- **Building a tool instead of the product.** Section 4 and section 10 are the
-  limits.
-- **A front end is long work:** small screens, accessibility, empty and error
-  states. v0 does them plainly, and they are reviewed by eye.
-- **One maintainer.** A security fix depends on one person and their agents.
-  Stated in the README until it stops being true.
-- **The chart library's weight in the browser** (about 1 MB of script for
-  either candidate, to be measured) on a slow connection.
-- **"Beautiful" has no test.** It is judged by the operator, by eye; images of
-  each visual are kept so that a change in the look is seen in review.
-- **Streaming at scale is untested.** v0 targets few events at high frequency
-  and tens of viewers, not thousands of open streams.
+- **dbt or docglow does it first.** Both are one feature away. The answer is a
+  small v0 and an early release.
+- **dbt changes its files.** dbt v2 prefers Parquet and still writes
+  `manifest.json` for compatibility. Reading Parquet would need a heavy package.
+- **dbt Charts moves fast** and accepts no outside contribution. Reading only its
+  output limits what can break.
+- **A board in a frame** may look foreign and has a height to be fitted. The
+  first slice tests this before anything else is built on it.
+- **A private site is published without its proxy.** `check` finds it only if it
+  is run.
+- **One maintainer.** Stated in the README until it stops being true.
 
-## 12. Settled
+## 12. Settled, and why this replaces the server
 
-- **The name,** 2026-11-12: `enlightenviz`. On that day the name was free on
-  crates.io, PyPI, npm and GitHub, and `enlightenviz.com` and `.io` were
-  unregistered. `enlighten` alone was not: the domain `enlighten.me`, the PyPI
-  and npm packages, and a solar monitoring product already use it.
-- **Public from the start,** 2026-11-12: the project is open source and so is
-  its design. The license is Apache-2.0.
-- **The abandonment date,** 2026-11-13: 2026-12-20 (section 10).
-- **dbt in v0,** 2026-11-13: none (section 7).
-- **Rust,** 2026-11-13. Go replaces it only by a recorded decision, if the
-  first slice shows Rust costs more than it gives.
-- **The chart library,** 2026-11-13: Apache ECharts (section 9).
+- **No live server,** 2026-12-25. The operator asked for the server's code to be
+  removed. dbt Charts covers what it was for, and a server does not fit where
+  this must run: `dct serve` held 386 to 435 MiB in Lagom's measurement, on a
+  node with 562 MiB free.
+- **The name,** 2026-11-12: `enlightenviz`, written EnlightenViz in text since
+  2026-12-25, when it was still free on PyPI and npm.
+- **Public, Apache-2.0,** 2026-11-12.
+- **The logo,** 2026-12-25: the lit path, chosen by the operator among three.
+
+## 13. Identity and how it is presented
+
+- **One line:** *Shed some light on your dbt project.*
+- **The idea** is in the name, en·light·en·Viz: light shows the way. The accent
+  colour marks one thing only, the path a number took to reach the reader, and the
+  logo is that path. The files, the colours and where a pun may go:
+  [`docs/identity/`](identity/README.md).
+- **What is claimed,** in this order: one place, one look; no server to run; two
+  dependencies. Never "no vulnerabilities".
+- **What the repository shows:** one image and the live demo first, then three
+  commands that work, then what it does not do.
+- **The demo** is a public site rebuilt by CI, from data that may be published.
+  `jaffle-shop` has no licence file, so it is used in tests and not copied here.
+- **Where it is announced,** after v0 is done: dbt's community Slack,
+  r/dataengineering, and an article about Lagom that uses it.
+- **dbt is a trademark of dbt Labs.** The text says "for dbt projects"; the name
+  and the logo never include it.

@@ -1,9 +1,0 @@
-board: schema_missing_field
-title: Missing field
-queries:
-  a:
-    params: {}
-charts:
-  - title: A
-    query: a
-    echarts: {series: [{type: bar}]}
