@@ -4,9 +4,8 @@
 new decision of the operator's, not an edit.
 
 **Built so far,** from section 3: the pages of the boards and of the tables (without the
-owner), the lineage, the health, the choice of projects for each site, light and dark.
-**Not yet:** metrics, search, `login` and `check`, the JSON next to the pages, and errors as
-JSON.
+owner), the lineage, the health, the choice of projects for each site, light and dark, `login` and `check`.
+**Not yet:** metrics, search, `show_sql`, the JSON next to the pages, and errors as JSON.
 
 ## 1. What this is
 
@@ -153,8 +152,8 @@ enlightenviz build   -> dist/public/       to a public file host
   CSS of the page made for it, so outside that page it is black, here or anywhere else.
 - One board's file is about 750 KB, 420 KB compressed, mostly its fonts.
 
-The configuration. `login` and `show_sql` arrive with the slices that use them, and until
-then the build refuses them, as it refuses any key it does not know:
+The configuration. `show_sql` arrives with the slice that uses it, and until then the build
+refuses it, as it refuses any key it does not know:
 
 ```toml
 title = "EnlightenViz"        # the name at the top of every page
@@ -211,15 +210,23 @@ index lists every name in it.
   file paths and owners' e-mails are left out unless asked for.
 - **What belongs to a project** is the tables and sources declared under its `paths`, and
   the sources those tables read directly. Where a table reads one that is left out, the
-  page says how many, and not which. The same goes for a test that also reads one. A
-  board is what its author drew: the build does not look inside it.
+  page says how many, and not which. A test written as a
+  query that reads one is counted too. A test declared on a table that is shown, such as
+  `relationships`, appears by its short name, which does not say the other table. A board
+  is what its author drew: the build does not look inside it.
 - **`login = true`:** the same build with what the operator chose to include,
   placed behind a proxy that asks who is there: Cloudflare Access, oauth2-proxy,
   or the host's own. **The files do not protect themselves.** Served without the
-  proxy, they are public.
-- `check` exists for that last sentence. It must be run on every address that
+  proxy, they are public. Only here may `projects` be `"all"`: elsewhere a project
+  added later would be published by nobody's decision.
+- `login` has no default. Which of the two a site is must be written.
+- `check` exists for the sentence in bold. It must be run on every address that
   reaches the files: a file host often gives a second one that the proxy does
-  not cover.
+  not cover. Each page says which of the two its site was declared to be, so `check`
+  recognises it, whatever the address. It passes when every page it asks for is refused
+  (401, 403, or a page to sign in), and also when a site declared public answers. A page
+  that is missing, or of another site, proves nothing, and fails. What it cannot tell is
+  a 403 given for another reason, so it prints what each address said.
 
 Different access for different people means one more site, not a rule per board.
 

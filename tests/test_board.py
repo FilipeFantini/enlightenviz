@@ -13,7 +13,7 @@ def test_the_size_is_the_drawings_and_not_an_icons(project: DbtProject) -> None:
 
 def test_the_policy_and_the_guard_come_before_everything(project: DbtProject) -> None:
     drawing = board.read(project.board("revenue"))
-    isolated = board.isolated(drawing, "../boards/revenue.html")
+    isolated = board.isolated(drawing, "../boards/revenue.html", "<meta>")
     head = isolated.split("<head>", 1)[1]
     assert head.startswith('<meta charset="utf-8"><meta http-equiv="Content-Security-Policy"')
     assert head.index("stop();location.replace") < head.index("<title>")

@@ -15,6 +15,7 @@ paths = ["models"]
 SITE = """
 [[site]]
 output = "dist"
+login = false
 projects = ["a"]
 """
 
@@ -42,7 +43,10 @@ def test_paths_start_at_the_file(tmp_path: Path) -> None:
         (PROJECT, "there is no `site`"),
         ("colour = 1\n" + PROJECT + SITE, "unknown key `colour`"),
         (PROJECT + "colour = 1\n" + SITE, "unknown key `colour`"),
-        (PROJECT + SITE + "login = true\n", "unknown key `login`"),
+        (PROJECT + SITE + "colour = 1\n", "unknown key `colour`"),
+        (PROJECT + SITE.replace("login = false", ""), "`login` must be true or false"),
+        (PROJECT + SITE.replace('["a"]', '"all"'), "a project added later would be public"),
+        (PROJECT + SITE.replace('["a"]', '"a"'), "`projects` must be a list"),
         ("title = 1\n" + PROJECT + SITE, "`title` must be a text"),
         (PROJECT.replace('"a"', '"A b"') + SITE, "used in addresses"),
         (PROJECT.replace('["models"]', '"models"') + SITE, "`paths` must be a list"),

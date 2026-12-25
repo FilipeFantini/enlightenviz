@@ -206,6 +206,18 @@ def test_two_tables_do_not_share_a_page(
     assert "would be the same page" in capsys.readouterr().err
 
 
+def test_each_page_says_whether_it_should_be_behind_a_login(
+    project: DbtProject, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert run(project, monkeypatch) == 0
+    for site_of, said in ((PUBLIC, "false"), (INTERNAL, "true")):
+        for page in (project.root / site_of).rglob("*.html"):
+            content = page.read_text()
+            assert f'content="EnlightenViz, login={said}"' in content, page
+            if page.parent.name != "drawings":
+                assert ("noindex" in content) == (said == "true")
+
+
 def test_the_logo_is_the_approved_one() -> None:
     root = Path(__file__).parent.parent
     ours = Path(site.__file__).parent / "static/logo.svg"

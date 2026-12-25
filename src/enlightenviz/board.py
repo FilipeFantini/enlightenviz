@@ -56,7 +56,7 @@ def read(path: Path) -> Drawing:
     return Drawing(width, height, drawn_at, html)
 
 
-def isolated(drawing: Drawing, page: str) -> str:
+def isolated(drawing: Drawing, page: str, generator: str) -> str:
     """Add the policy, and a guard for when the file is opened by its own address.
 
     The frame's sandbox holds only inside the frame. Opened alone, the file would run as
@@ -69,7 +69,7 @@ def isolated(drawing: Drawing, page: str) -> str:
     added = (
         f'<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="{_POLICY}">'
         f'<script>if(self===top){{stop();location.replace("{page}")}}</script>'
-        f"{_LINKS}"
+        f"{_LINKS}{generator}"
     )
     return drawing.html[: start.end()] + added + drawing.html[start.end() :]
 

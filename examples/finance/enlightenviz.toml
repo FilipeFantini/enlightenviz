@@ -15,4 +15,5 @@ phone = "renders/revenue_phone.html"
 
 [[site]]
 output = "dist/public"
+login = false
 projects = ["finance"]

@@ -105,6 +105,16 @@ def test_what_was_only_compiled_is_not_a_result(
     assert "right after `dbt build`" in capsys.readouterr().err
 
 
+def test_a_file_that_does_not_name_its_command_is_not_a_result(
+    project: DbtProject, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert project.results is not None
+    del project.results["args"]
+    project.result(FCT, "success")
+    assert run(project, monkeypatch) == 0
+    assert "does not say which command wrote it" in text(project, "health.html")
+
+
 def test_a_run_without_failures_says_so(
     project: DbtProject, monkeypatch: pytest.MonkeyPatch
 ) -> None:

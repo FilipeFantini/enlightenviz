@@ -63,10 +63,12 @@ def read(target: Path, chosen: Path | None) -> Health:
     """Read dbt's results from `chosen`, or from where dbt leaves them."""
     path = chosen or target / "run_results.json"
     run = dbt.load(path, RUN_RESULTS)
-    command = run["args"]["which"] if run else ""
+    command = run.get("args", {}).get("which", "") if run else ""
     missing = ""
     if run is None:
         missing = "there is no run_results.json"
+    elif not command:
+        missing = "run_results.json does not say which command wrote it"
     elif command not in _RUNS:
         missing = f"dbt {command} wrote run_results.json, and it runs no test"
     if chosen and missing:

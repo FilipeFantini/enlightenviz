@@ -9,7 +9,7 @@ website, all with the same look. It reads the files that dbt already writes,
 so the information is there, it's just in the dark.
 
 > **Status: early, and not released.** Boards, tables, lineage and health work
-> today. Metrics, search and the check of a login come next, and the configuration may
+> today. Metrics and search come next, and the configuration may
 > still change. The plan, and when I'd give up on it, is in the [design](docs/design.md).
 
 <p align="center">
@@ -79,11 +79,22 @@ dark = "renders/revenue_dark.html"     # optional, and so is `phone`
 
 [[site]]
 output = "dist/public"
+login = false                          # true for a site that you put behind a login
 projects = ["finance"]
 ```
 
 Only the tables and sources under `paths` are published, and the sources they read. The
 [finance example](examples/finance) is a whole project, with a board in three versions.
+
+**For a site behind a login,** write `login = true`, put your proxy in front, and then ask
+for the site as a stranger would:
+
+```
+enlightenviz check https://data.example.com --site dist/internal
+```
+
+It fails if any page answers. Run it on every address that reaches the files, because a
+file host often gives a second one that the proxy doesn't cover.
 
 **For the health page,** copy `target/run_results.json` right after `dbt build`, and point
 `run_results` to the copy. Every dbt command writes over that file, and after
