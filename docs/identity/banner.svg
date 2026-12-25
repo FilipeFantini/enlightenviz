@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 260" role="img" aria-label="EnlightenViz">
+<rect width="1200" height="260" rx="20" fill="#17152B"/>
+<g transform="translate(139.2 130) scale(3.2)">
+<g transform="translate(-4.5 -13)">
+<path d="M7.5 23.5C14 23.5 14 16 21 16" fill="none" stroke="#6C6794" stroke-width="3"/>
+  <path d="M7.5 8.5C14 8.5 14 16 21 16" fill="none" stroke="#FFD23F" stroke-width="3"/>
+  <circle cx="7.5" cy="23.5" r="3" fill="#6C6794"/>
+  <circle cx="7.5" cy="8.5" r="3" fill="#FFD23F"/>
+  <circle cx="21.5" cy="16" r="6.5" fill="#FFD23F"/>
+</g>
+<g transform="translate(34 -27)" fill="none" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round">
+<g transform="translate(0 0)" stroke="#FFFFFF"><path d="M17 10H0V40H17M0 25H14"/></g>
+<g transform="translate(26 0)" stroke="#FFFFFF"><path d="M0 40V20M0 28.5A8.5 8.5 0 0 1 17 28.5V40"/></g>
+<g transform="translate(53.5 0)" stroke="#FFD23F"><path d="M0 8V40"/></g>
+<g transform="translate(64 0)" stroke="#FFD23F"><path d="M0 20V40"/><circle cy="11" r="3.4" fill="#FFD23F" stroke="none"/></g>
+<g transform="translate(73 0)" stroke="#FFD23F"><path d="M20 30A10 10 0 1 0 0 30A10 10 0 1 0 20 30M20 20V40A10 10 0 0 1 2 46"/></g>
+<g transform="translate(103.5 0)" stroke="#FFD23F"><path d="M0 40V8M0 28.5A8.5 8.5 0 0 1 17 28.5V40"/></g>
+<g transform="translate(127.5 0)" stroke="#FFD23F"><path d="M5 10V34A6 6 0 0 0 11 40H13M0 20H13"/></g>
+<g transform="translate(149.5 0)" stroke="#FFFFFF"><path d="M0 30H20A10 10 0 1 0 17.1 37.1"/></g>
+<g transform="translate(178.5 0)" stroke="#FFFFFF"><path d="M0 40V20M0 28.5A8.5 8.5 0 0 1 17 28.5V40"/></g>
+<g transform="translate(203.5 0)" stroke="#FFFFFF"><path d="M0 10L11 40L22 10"/></g>
+<g transform="translate(234.5 0)" stroke="#FFFFFF"><path d="M0 20V40"/><circle cy="11" r="3.4" fill="#FFFFFF" stroke="none"/></g>
+<g transform="translate(243.5 0)" stroke="#FFFFFF"><path d="M0 20H15L0 40H15"/></g>
+</g>
+</g>
+</svg>
