@@ -60,7 +60,7 @@ jobs:
           needed=true
           if [ "$listed" -gt 0 ] && [ "$listed" -ge "$EXPECTED" ] \
             && ! grep -qv '\.md$' paths.txt \
-            && ! grep -qE '(^|/)(\.claude/|AGENTS\.md$|CLAUDE\.md$)|^docs/design\.md$' paths.txt; then
+            && ! grep -qE '(^|/)(\.claude/|AGENTS\.md$|CLAUDE(\.local)?\.md$)|^docs/design\.md$' paths.txt; then
             needed=false
           fi
           echo "listed $listed of $EXPECTED files; review needed: $needed"
@@ -120,12 +120,15 @@ jobs:
 
             Return the structured output: the verdict, a short summary in plain
             words, and each finding as one string in the format of reviewer.md.
-          # Read is limited to the workspace: a bare Read reaches any file of the
-          # runner, /proc included, and what the reviewer writes is published.
+          # The reviewer reads the workspace and nothing else: what it writes is
+          # published, and /proc holds the token. --tools offers the three tools and
+          # --allowedTools limits them all to this directory. Naming Grep or Glob in
+          # --allowedTools would let them search any path.
           claude_args: >-
             --model sonnet
             --max-turns 30
-            --allowedTools "Read(./**)" Grep Glob
+            --tools "Read,Grep,Glob"
+            --allowedTools "Read(./**)"
             --disallowedTools "Read(./.git/**)" "Read(./pr-head/.git/**)"
             --json-schema '{"type":"object","properties":{"verdict":{"type":"string","enum":["APPROVE","REQUEST_CHANGES"]},"summary":{"type":"string"},"findings":{"type":"array","items":{"type":"string"}}},"required":["verdict","summary","findings"],"additionalProperties":false}'
 

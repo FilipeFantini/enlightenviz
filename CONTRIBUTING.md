@@ -54,4 +54,4 @@ These live on GitHub, not in a file. They are listed so that a change to them is
 | Dependabot | Alerts and security updates on; [weekly updates](.github/dependabot.yml) of the actions |
 | CodeQL default setup | On, for the workflows |
 | Private vulnerability reporting | On |
-| Actions | Pinned by full commit; the token only reads; a run from any outside contributor waits for approval |
+| Actions | Pinned by full commit; the token only reads, except that `agent review` comments on pull requests; a run from any outside contributor waits for approval, except `agent review`, which stops at a fork |
