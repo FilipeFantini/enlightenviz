@@ -44,6 +44,9 @@ nav { display: flex; gap: 16px; }
 nav a { padding: 6px 0 3px; color: #c9c5e0; text-decoration: none; border-bottom: 3px solid transparent; }
 nav a:hover { color: #fff; }
 nav [aria-current] { color: #fff; font-weight: 600; border-color: var(--lit); }
+header form { margin-left: auto; }
+header input { width: 180px; padding: 5px 10px; font: inherit; font-size: 14px; color: #fff; background: #2b2847; border: 1px solid #6c6794; border-radius: 6px; }
+header input::placeholder { color: #c9c5e0; }
 footer { padding-block: 32px; color: var(--dim); font-size: 13px; }
 
 h1 { margin: 0; font-size: 25px; line-height: 1.2; letter-spacing: -.01em; overflow-wrap: anywhere; }
@@ -78,6 +81,11 @@ time { white-space: nowrap; }
 .parts dt { color: var(--dim); font-size: 13px; }
 .parts dd { margin: 0; }
 
+.results { padding: 0; list-style: none; }
+.results li { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.results a { font-weight: 600; }
+.results p { margin: 4px 0; }
+
 .wide, .lineage, .board { overflow-x: auto; }
 table { width: 100%; margin-top: 12px; border-collapse: collapse; font-size: 14px; }
 th, td { padding: 8px 12px 8px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
@@ -110,4 +118,6 @@ td p + p { margin-top: 6px; }
 .board .light { display: block; }
 @media (max-width: 600px) {
   header > div, main, footer { padding-inline: 14px; }
+  header form, header input { width: 100%; }
+  header form { margin: 0 0 10px; }
 }

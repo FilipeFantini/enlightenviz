@@ -97,6 +97,7 @@ def _pages(config: Config, view: View, dbt: Dbt, new: Path) -> None:
             names=names,
             kinds=kinds,
         )
+    page("search.html", "search.html", entries=_entries(view, kinds))
     if view.metrics:
         page("metrics.html", "metrics.html")
         _metrics(view, names, kinds, page)
@@ -116,6 +117,40 @@ class _Page:
         root = "../" * address.count("/")
         html = self.templates.get_template(template).render(root=root, **values)
         path.write_text(html, encoding="utf-8")
+
+
+@dataclass(frozen=True)
+class _Entry:
+    """What the search knows about a page."""
+
+    name: str
+    kind: str
+    page: str
+    description: str
+    columns: tuple[str, ...] = ()
+
+
+def _entries(view: View, kinds: Mapping[str, str]) -> list[_Entry]:
+    entries = [
+        _Entry(
+            table.name,
+            kinds[i],
+            view.pages[i],
+            table.description,
+            tuple(column.name for column in table.columns),
+        )
+        for i, table in view.tables.items()
+    ]
+    entries += [
+        _Entry(found.title, "board", view.pages[found.id], found.description)
+        for found in view.exposures.values()
+    ]
+    entries += [
+        # By either of its names.
+        _Entry(f"{m.title} ({m.name})", "metric", view.pages[i], m.description)
+        for i, m in view.metrics.items()
+    ]
+    return sorted(entries, key=lambda entry: (entry.name.lower(), entry.page))
 
 
 def _metrics(view: View, names: Mapping[str, str], kinds: Mapping[str, str], page: "_Page") -> None:

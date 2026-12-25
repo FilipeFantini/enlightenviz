@@ -23,6 +23,7 @@ def test_each_table_and_board_of_a_site_has_its_page(
     assert pages == {
         "health.html",
         "index.html",
+        "search.html",
         "tables.html",
         "boards/revenue.html",
         "boards/salaries.html",
@@ -122,7 +123,7 @@ def test_text_from_dbt_is_never_markup(
     project: DbtProject, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     bad = "<script>x()</script>"
-    ours = b'<script src="../board.js" defer></script>'
+    ours = re.compile(rb'<script src="[./]*(board|search)\.js" defer></script>')
     node = project.manifest["nodes"]["model.shop.stg_invoices"]
     node["description"] = f"{bad} and `{bad}`\n\nsecond"
     node["columns"] = {"c": {"name": bad, "description": bad, "data_type": bad}}
@@ -131,7 +132,7 @@ def test_text_from_dbt_is_never_markup(
     assert run(project, monkeypatch) == 0
     for name, content in contents(project.root / PUBLIC).items():
         if not name.startswith("drawings/"):
-            assert b"<script" not in content.replace(ours, b""), name
+            assert b"<script" not in ours.sub(b"", content), name
     page = (project.root / PUBLIC / "tables/stg_invoices.html").read_text()
     assert "<code>&lt;script&gt;x()&lt;/script&gt;</code></p><p>second</p>" in page
 
@@ -231,7 +232,7 @@ def test_emails_paths_and_sql_are_shown_only_when_asked_for(
     assert "Owner: board@x.test" in (project.root / PUBLIC / "boards/revenue.html").read_text()
     # This one reads a hidden table, and its SQL would say which.
     table = (project.root / PUBLIC / "tables/fct_revenue.html").read_text()
-    assert "Left out: it names a table that this site does not show" in table
+    assert "Left out: it names something that this site does not show" in table
     assert b"dim_employee" not in everything(contents(project.root / PUBLIC).values())
 
 

@@ -100,9 +100,8 @@ def read(target: Path) -> Dbt:
         if node["resource_type"] in ("model", "seed", "snapshot", "source"):
             table_id = node["unique_id"]
             columns = _columns(node, types.get(table_id), tests.get(table_id, {}))
-            owner = _owner(
-                groups.get(node.get("group")) or node["config"].get("meta", {}).get("owner")
-            )
+            in_meta = node["config"].get("meta", {}).get("owner")
+            owner = _owner(groups.get(node.get("group"))) or _owner(in_meta)
             project = manifest["metadata"]["project_name"]
             tables[table_id] = _table(node, columns, owner, project)
     declared = metrics.read(manifest)

@@ -64,7 +64,7 @@ class View:
 def view(site: Site, dbt: Dbt, everything: Health) -> View:
     tables_of = {project.id: _tables_of(project, dbt) for project in site.projects}
     shown = {table_id for ids in tables_of.values() for table_id in ids}
-    tables = {i: _allowed(t, site, dbt, shown) for i, t in dbt.tables.items() if i in shown}
+    tables = {i: _allowed(t, site, shown) for i, t in dbt.tables.items() if i in shown}
     exposures = {
         b.name: _exposure(b, site, dbt) for project in site.projects for b in project.boards
     }
@@ -229,9 +229,9 @@ def _named(metrics: Mapping[str, Metric], chosen: Iterable[Metric]) -> tuple[str
     return tuple(sorted((metric.id for metric in chosen), key=lambda i: metrics[i].title.lower()))
 
 
-def _allowed(table: Table, site: Site, dbt: Dbt, shown: set[str]) -> Table:
-    """Leave out what the site did not ask for, and any SQL that names a table it does not show."""
-    named = all(parent in shown for parent in table.parents if parent in dbt.tables)
+def _allowed(table: Table, site: Site, shown: set[str]) -> Table:
+    """Leave out what the site did not ask for, and any SQL that names what it does not show."""
+    named = shown.issuperset(table.parents)
     return replace(
         table,
         path=table.path if "paths" in site.show else None,

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'self'">
 {{ generator }}
 {% if view.login %}<meta name="robots" content="noindex">{% endif %}
 
@@ -24,6 +24,7 @@
 
 <a href="{{ root }}health.html"{% if section == "health" %} aria-current="true"{% endif %}>Health</a>
 </nav>
+<form action="{{ root }}search.html" role="search"><input type="search" name="q" placeholder="Search" aria-label="Search this site"></form>
 </div></header>
 <main id="content">
 {% block content %}{% endblock %}

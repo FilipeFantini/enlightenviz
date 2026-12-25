@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% set section = "search" %}
+{% block title %}Search{% endblock %}
+{% block head %}<script src="search.js" defer></script>{% endblock %}
+{# Everything is in the page, and the script only hides and sorts: without it, this is the full list. #}
+{% block content %}
+<h1 class="first">Search</h1>
+<p id="count" class="missing" role="status">Everything in this site: {{ entries|length }}.</p>
+<ul id="results" class="results">
+{% for entry in entries %}
+<li data-columns="{{ entry.columns|join(" ") }}"><a href="{{ entry.page }}">{{ entry.name }}</a> <span class="missing">{{ entry.kind }}</span>
+{% if entry.description %}<div class="text">{{ entry.description|prose }}</div>{% endif %}
+</li>
+{% endfor %}
+</ul>
+{% endblock %}
