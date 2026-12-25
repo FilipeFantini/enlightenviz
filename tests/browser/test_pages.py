@@ -35,6 +35,7 @@ ATTACK = """<script>(async () => {
   await attempt("move the page", () => { top.location = "OTHER/top"; });
   await attempt("open a window", () => { if (!open("OTHER/window")) throw 0; });
   console.log("ATTACK " + JSON.stringify(result));
+  parent.postMessage({ link: "OTHER/asked" }, "*");
   location = "OTHER/frame";
 })()</script>""".replace("OTHER", OTHER)
 
@@ -54,7 +55,10 @@ def arrived() -> Iterator[list[str]]:
             paths.append(self.path)
             self.send_response(200)
             self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Content-Type", "text/html")
             self.end_headers()
+            # A window that a board managed to open would try to replace our page.
+            self.wfile.write(b"<script>if (opener) opener.top.location = '/stolen'</script>")
 
     server = ThreadingHTTPServer(("127.0.0.1", 8001), Other)
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -113,6 +117,7 @@ def test_a_hostile_board_stays_in_its_frame(browser: Browser, arrived: list[str]
     result, end = attack(browser, "boards/hostile.html", arrived)
     assert len(result) == 8, "the attack did not run, so this proves nothing"
     assert set(result.values()) == {"refused"}, result
+    # Not even what it asked our page to open, since nobody clicked.
     assert arrived == []
     assert end == f"{OURS}/boards/hostile.html"
 
@@ -180,20 +185,44 @@ def test_the_boards_own_script_runs(browser: Browser) -> None:
 
 
 @pytest.mark.usefixtures("arrived")
-def test_a_click_on_a_link_leaves_the_board_in_place(browser: Browser, site: Path) -> None:
+def test_a_link_opens_a_new_tab_and_the_board_stays(browser: Browser, site: Path) -> None:
     drawing = (site / "drawings/revenue.light.html").read_text()
     link = f'href="{OTHER}/x"'
-    links = f'<a id="html" {link}>x</a><svg><a id="svg" {link}><text y="20">x</text></a></svg>'
+    links = (
+        f'<a id="html" {link}>x</a><svg><a id="svg" {link}><text y="20">x</text></a>'
+        f'<a id="old" xlink:{link}><text y="50">x</text></a>'
+        '<a id="inside" xlink:href="#html"><text y="80">x</text></a></svg>'
+    )
     (site / "drawings/linked.light.html").write_text(drawing.replace("<body>", "<body>" + links))
     page_text = (site / "boards/revenue.html").read_text()
     (site / "boards/linked.html").write_text(page_text.replace("revenue.light", "linked.light"))
-    for kind in ("#html", "#svg"):
+    for kind, tabs in {"#html": 2, "#svg": 2, "#old": 2, "#inside": 1}.items():
         page = browser.new_page(viewport={"width": 1440, "height": 900})
         page.goto(f"{OURS}/boards/linked.html")
         board = page.frame_locator("iframe.light")
         board.locator(kind).click()
         page.wait_for_timeout(500)
         assert board.locator("[data-rendered-at]").count() == 1, kind
+        assert len(page.context.pages) == tabs, kind
+        assert page.url == f"{OURS}/boards/linked.html"
+        for tab in page.context.pages[1:]:
+            assert tab.url == f"{OTHER}/x"
+            assert tab.evaluate("opener") is None
+        page.context.close()
+
+
+def test_a_lineage_shrinks_on_a_computer_and_scrolls_on_a_phone(
+    browser: Browser, site: Path
+) -> None:
+    table = (site / "tables/fct_revenue.html").read_text()
+    wide, count = re.subn(r'<svg class="fit" width="\d+"', '<svg class="fit" width="1250"', table)
+    assert count == 1
+    (site / "tables/wide.html").write_text(wide)
+    for width, scrolls in {1440: False, 1060: False, 375: True}.items():
+        page = browser.new_page(viewport={"width": width, "height": 900})
+        page.goto(f"{OURS}/tables/wide.html")
+        hidden = page.locator(".lineage").evaluate("e => e.scrollWidth - e.clientWidth")
+        assert (hidden > 1) == scrolls, width
         page.context.close()
 
 

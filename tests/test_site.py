@@ -106,10 +106,29 @@ def test_a_board_is_framed_with_only_its_scripts_allowed(
     assert ".board .light{aspect-ratio:1012/1032.5;" in css
 
 
+def test_only_a_lineage_a_little_wide_shrinks_to_the_page(
+    project: DbtProject, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    before = "model.shop.fct_revenue"
+    for n in range(6):
+        project.model(f"a_table_with_a_long_name_{n}", "finance", [before])
+        before = f"model.shop.a_table_with_a_long_name_{n}"
+    project.model("alone", "finance", [])
+    assert run(project, monkeypatch) == 0
+    widths = {}
+    for page in (project.root / PUBLIC / "tables").iterdir():
+        found = re.search(r'<svg( class="fit")? width="([\d.]+)"', page.read_text())
+        assert found
+        widths[page.stem] = (float(found[2]), bool(found[1]))
+    assert all(fit == (width <= 1260) for width, fit in widths.values())
+    assert {fit for _, fit in widths.values()} == {True, False}
+
+
 def test_text_from_dbt_is_never_markup(
     project: DbtProject, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     bad = "<script>x()</script>"
+    ours = b'<script src="../board.js" defer></script>'
     node = project.manifest["nodes"]["model.shop.stg_invoices"]
     node["description"] = f"{bad} and `{bad}`\n\nsecond"
     node["columns"] = {"c": {"name": bad, "description": bad, "data_type": bad}}
@@ -118,7 +137,7 @@ def test_text_from_dbt_is_never_markup(
     assert run(project, monkeypatch) == 0
     for name, content in contents(project.root / PUBLIC).items():
         if not name.startswith("drawings/"):
-            assert b"<script" not in content, name
+            assert b"<script" not in content.replace(ours, b""), name
     page = (project.root / PUBLIC / "tables/stg_invoices.html").read_text()
     assert "<code>&lt;script&gt;x()&lt;/script&gt;</code></p><p>second</p>" in page
 
