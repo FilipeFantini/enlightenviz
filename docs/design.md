@@ -120,8 +120,8 @@ enlightenviz build   -> dist/public/       to a public file host
 **How a board enters the page.** Tried on 2026-12-25 with a board drawn by dbt Charts
 1.0.0, in Chromium 149, Firefox 151 and WebKit 26.5, with the network closed:
 
-- **It opens in an `iframe`,** a page inside the page, with `sandbox="allow-scripts"`: its
-  scripts run, so the tooltips work, and the browser treats it as a stranger to our site.
+- **It opens in an `iframe`,** a page inside the page, with a `sandbox`: its scripts run, so
+  the tooltips work, and the browser treats it as a stranger to our site.
 - **Its size needs no script.** The board is one drawing, and its HTML declares width,
   height, background and the time it was drawn. The build writes the proportion in the
   CSS. At 375, 768 and 1440 px the board was not cut and got no scroll bar of its own.
@@ -136,8 +136,12 @@ enlightenviz build   -> dist/public/       to a public file host
 - **A variant is not another board.** `dct exposures` writes one exposure per file, so the
   configuration says which files are the same board, or the lineage would show three.
 - `dct exposures` runs before `dbt docs generate`, or the manifest does not have the boards.
-- **A link inside a board does nothing:** the frame that stops a hostile board from opening
-  a window stops the reader too. Letting it open a new tab is a decision still to be made.
+- **A link inside a board opens in a new tab,** by the operator's decision of 2026-12-25, to
+  be tried. The board only asks: a small script of our page opens the link, after a click
+  and with no way back. Allowing the frame to open windows would be simpler, but in
+  Firefox 162 a window opened by a hostile board could then replace our page with a false
+  one. The cost that remains: a click on a hostile board can open an address that carries
+  what the board itself knows.
 - **A board must be whole on its own.** Lagom's Endurance board takes its colours from the
   CSS of the page made for it, so outside that page it is black, here or anywhere else.
 - One board's file is about 750 KB, 420 KB compressed, mostly its fonts.
@@ -233,9 +237,10 @@ zero.
 - **A strict content security policy** on our pages: scripts, styles, fonts and
   images only from the site's own files, none inline.
 - **A board is another tool's HTML,** with its own scripts. It opens in a
-  sandboxed frame, under a policy that lets it load and send nothing (section 5).
-  A board written to attack the page could not read it, its cookies or its storage,
-  fetch from it or from another host, open a window, or take the reader elsewhere.
+  sandboxed frame, under a policy that lets it load nothing (section 5). A board
+  written to attack the page could not read it, its cookies or its storage, fetch from
+  it or from another host, open a window, or move the page elsewhere. After a click it
+  can have a link opened, as any page can.
 - **Releases** are built in CI, signed, with a bill of materials. A
   vulnerability is reported in private ([`SECURITY.md`](../SECURITY.md)).
 
@@ -245,7 +250,7 @@ zero.
 |---|---|---|
 | Language | Python 3.11 or later | dbt's users have it, and Lagom's portal (about 840 lines) is the starting point. Rust would be one binary with no interpreter; the cost would be rewriting that portal and fewer people able to contribute. |
 | Pages | Jinja2 | Escapes text by default. dbt 1.x already depends on it, so installing this beside dbt adds only this package. |
-| Browser | HTML, CSS, one small script | Everything except search works without JavaScript. |
+| Browser | HTML, CSS, one small script | Everything works without JavaScript, except search and the links inside a board. |
 | Lineage | SVG laid out in the build | No graph library. The cost: our own layout code, and no dragging of nodes. |
 | Boards | dbt Charts' HTML | The first tool supported. The contract is a file and an exposure, so another tool can fit. |
 | License | Apache-2.0 | As now. |

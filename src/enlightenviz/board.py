@@ -17,13 +17,14 @@ _POLICY = (
     "img-src data:; font-src data:; base-uri 'none'; form-action 'none'"
 )
 
-# A link asks for a new tab, which the sandbox refuses. Without this, a click would take the
-# frame itself elsewhere, and leave an error in the board's place. Not a <base>: Chromium
-# ignores it for a link inside an SVG, which is where dbt Charts writes them.
+# The frame may not open a window, so a link asks our page, where static/board.js opens it. It
+# also keeps a click from taking the frame itself elsewhere, which would leave an error in the
+# board's place.
 _LINKS = (
-    '<script>addEventListener("click",(event)=>{const link=event.target.closest("a");'
-    'if(link&&!(link.getAttribute("href")||"").startsWith("#"))'
-    'link.setAttribute("target","_blank")},true)</script>'
+    '<script>addEventListener("click",(event)=>{const a=event.target.closest("a");'
+    'const link=a&&(a.getAttribute("href")||a.getAttribute("xlink:href"));'
+    'if(link&&!link.startsWith("#")){event.preventDefault();parent.postMessage({link},"*")}'
+    "},true)</script>"
 )
 
 

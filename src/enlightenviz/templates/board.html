@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% set section = "boards" %}
 {% block title %}{{ exposure.title }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ slug }}.css">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ slug }}.css">
+<script src="{{ root }}board.js" defer></script>{% endblock %}
 {% block content %}
 <div class="about">
 <span><a href="{{ root }}index.html#{{ project.id }}">{{ project.title }}</a></span>
