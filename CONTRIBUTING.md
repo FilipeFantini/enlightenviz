@@ -1,0 +1,53 @@
+# Contributing
+
+Ideas, questions and bug reports are welcome as
+[issues](https://github.com/FilipeFantini/enlightenviz/issues), and so are pull requests.
+There is no code yet, so the most useful thing today is to read the
+[design](docs/design.md) and say where it doesn't fit your dbt project.
+
+Before writing something large, open an issue. The scope is small on purpose, and it would
+be a pity to do work that ends up outside it.
+
+A vulnerability goes through [SECURITY.md](SECURITY.md), not an issue.
+
+## Workflow
+
+1. One branch and one pull request per change, from `main`. Commit titles follow
+   [Conventional Commits](https://www.conventionalcommits.org), such as
+   `docs(design): add the metric page`.
+2. The description says what changes, why, how it was checked (the command and its real
+   result) and what was not checked.
+3. A fix for a defect that reached `main` links the pull request that introduced it, and
+   says which check now catches it, or why none can. That is how the reviewer is measured.
+4. It merges, squashed, when the required checks pass and a reviewer that did not write it
+   approves. For an agent's work that is the [reviewer](.claude/agents/reviewer.md), whose
+   verdict is posted on the pull request.
+
+Agents also follow [`AGENTS.md`](AGENTS.md).
+
+## Checks
+
+| Check | What it stops | Required |
+|---|---|---|
+| `secret scan` | A credential anywhere in the history (gitleaks) | yes |
+| `doc links` | A link to a file or a heading that does not exist (lychee) | yes |
+| CodeQL | Unsafe patterns in the workflows | no: it does not run on Dependabot's pull requests |
+
+**The first code brings its own checks,** in the same pull request: format, lint, types,
+tests, a complexity limit of 15 per function, and the dependency budget of the
+[design](docs/design.md#8-security). A check says how to fix what it found. Coverage is
+measured, not enforced: a percentage is easy to reach with tests that prove nothing.
+
+## Repository settings
+
+These live on GitHub, not in a file. They are listed so that a change to them is noticed.
+
+| Setting | State |
+|---|---|
+| Ruleset on `main` | Pull request, both required checks, and review threads resolved; no force push, no deletion, nobody bypasses it |
+| Merge | Squash only, auto-merge allowed; the branch is deleted |
+| Secret scanning, push protection | On |
+| Dependabot | Alerts and security updates on; [weekly updates](.github/dependabot.yml) of the actions |
+| CodeQL default setup | On, for the workflows |
+| Private vulnerability reporting | On |
+| Actions | Pinned by full commit; the token only reads; a run from any outside contributor waits for approval |
