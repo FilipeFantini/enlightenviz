@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "lineage.html" import path %}
+{% set section = "metrics" %}
+{% block title %}{{ metric.title }}{% endblock %}
+{% block content %}
+<p class="above">{% for project in projects %}<a href="{{ root }}metrics.html#{{ project.id }}">{{ project.title }}</a>{{ ", " if not loop.last }}{% endfor %} · {{ metric.type }} metric</p>
+<h1>{{ metric.title }}</h1>
+{{ metric.description|prose or "<p class=\"missing\">No description in dbt.</p>"|safe }}
+<p class="missing">Its name in dbt: <code>{{ metric.name }}</code></p>
+{{ path(drawing, metric.id, "this metric", names, kinds, root) }}
+{% if metric.definition %}
+<h2>How it is computed</h2>
+<pre class="wide" tabindex="0" role="region" aria-label="How {{ metric.title }} is computed"><code>{{ metric.definition }}</code></pre>
+{% endif %}
+{% endblock %}

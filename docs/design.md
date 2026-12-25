@@ -3,9 +3,9 @@
 **Status:** approved by the operator on 2026-12-25. A change to sections 3, 4 or 10 is a
 new decision of the operator's, not an edit.
 
-**Built so far,** from section 3: the pages of the boards and of the tables, the lineage,
-the health, the choice of projects for each site, light and dark, `login` and `check`.
-**Not yet:** metrics, search, the JSON next to the pages, and errors as JSON.
+**Built so far,** from section 3: the pages of the boards, the tables and the metrics, the
+lineage, the health, the choice of projects for each site, light and dark, `login` and `check`.
+**Not yet:** search, the JSON next to the pages, and errors as JSON.
 
 ## 1. What this is
 
@@ -115,6 +115,11 @@ enlightenviz build   -> dist/public/       to a public file host
   and no test ran: it only compiled them. A file from a command that runs nothing is
   never read as a result. In its usual place, the page says so; named by `run_results`,
   the build stops.
+- **dbt 2** (2.0.20, tried on 2026-12-25 with `jaffle-shop`) writes the same manifest and the
+  same results as dbt 1.12. It writes `catalog.json` only with `--write-catalog`.
+- **A metric's page** has its description, its type, and its path from the sources, through
+  the metrics it is made of. How it is computed is SQL, so it is shown when `show` has
+  `sql`. A metric that dbt marks as private has no page: it exists to build others.
 - The health of a table is its last build, its tests and, for a source, the age of its
   newest row when dbt checked it. The page does not count the hours since, because it
   is as old as its build. dbt's messages are left out: they can hold data and paths.
@@ -210,8 +215,9 @@ index lists every name in it.
   the SQL of a table that reads a hidden one is left out, because it names it.
 - **What belongs to a project** is the tables and sources declared under its `paths`, and
   the sources those tables read directly. Where a table reads one that is left out, the
-  page says how many, and not which. A test written as a
-  query that reads one is counted too. A test declared on a table that is shown, such as
+  page says how many, and not which. A metric needs no line of its own: it is in the site
+  when every table behind it is. A metric, or a test written as a query, that also reads a
+  hidden table is counted, not named. A test declared on a table that is shown, such as
   `relationships`, appears by its short name, which does not say the other table. A board
   is what its author drew: the build does not look inside it.
 - **`login = true`:** the same build with what the operator chose to include,
@@ -302,8 +308,9 @@ component of Lagom and gets fixes only.
 
 - **Another project solves it first.** Then the community has it, and section 10
   says to stop. A small v0 and an early release show soon whether this is useful.
-- **dbt changes its files.** dbt v2 prefers Parquet and still writes
-  `manifest.json` for compatibility. Reading Parquet would need a heavy package.
+- **dbt changes its files.** dbt 2 prefers Parquet and still writes `manifest.json`, but
+  already asks for `catalog.json` by an option. Reading Parquet would need a heavy
+  package. dbt Charts 1.0.0 still needs dbt 1.
 - **dbt Charts moves fast** and accepts no outside contribution. Reading only its
   output limits what can break.
 - **A board in a frame** was the largest risk, and it was tried first (section 5). It

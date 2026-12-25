@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% set section = "metrics" %}
+{% block title %}Metrics{% endblock %}
+{% block content %}
+{% for project in view.projects if view.metrics_of[project.id] %}
+<section id="{{ project.id }}">
+<h1>{{ project.title }}</h1>
+<div class="wide" role="region" aria-label="Metrics of {{ project.title }}" tabindex="0">
+<table>
+<thead><tr><th scope="col">Metric</th><th scope="col">Type</th><th scope="col">Description</th></tr></thead>
+<tbody>
+{% for id in view.metrics_of[project.id] %}
+{% set metric = view.metrics[id] %}
+<tr><th scope="row"><a href="{{ view.pages[id] }}">{{ metric.title }}</a></th><td>{{ metric.type }}</td><td class="text">{{ metric.description|prose }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+</section>
+{% endfor %}
+{% if view.unseen_metrics %}<p class="missing">{{ view.unseen_metrics }} more metric{{ "s" if view.unseen_metrics > 1 }} also read{{ "s" if view.unseen_metrics == 1 }} tables that this site does not show.</p>{% endif %}
+{% endblock %}

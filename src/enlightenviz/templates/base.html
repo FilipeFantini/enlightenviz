@@ -20,6 +20,8 @@
 <nav aria-label="Site">
 <a href="{{ root }}index.html"{% if section == "boards" %} aria-current="true"{% endif %}>Boards</a>
 <a href="{{ root }}tables.html"{% if section == "tables" %} aria-current="true"{% endif %}>Tables</a>
+{% if view.metrics %}<a href="{{ root }}metrics.html"{% if section == "metrics" %} aria-current="true"{% endif %}>Metrics</a>{% endif %}
+
 <a href="{{ root }}health.html"{% if section == "health" %} aria-current="true"{% endif %}>Health</a>
 </nav>
 </div></header>
