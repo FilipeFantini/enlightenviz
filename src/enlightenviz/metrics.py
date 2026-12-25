@@ -5,7 +5,10 @@ from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from typing import Any
 
-_DIMENSION = re.compile(r"\{\{\s*\w+\(\s*['\"](?:(\w+?)__)?(\w+)['\"][^}]*\}\}")
+_EXPRESSION = re.compile(r"\{\{(.*?)\}\}", re.DOTALL)
+_CALL = re.compile(r"\s*(\w+)\s*\(")
+_QUOTED = re.compile(r"""['"]([^'"]*)['"]""")
+_GRAINS = ("second", "minute", "hour", "day", "week", "month", "quarter", "year")
 
 
 @dataclass(frozen=True)
@@ -21,7 +24,8 @@ class Metric:
     every_table: frozenset[str]
     # How it is computed, close to how it was written.
     definition: str
-    # The entities that its filters name, each a key of some table.
+    # The names in its filters that are not of its own columns. Each should be an entity, which
+    # is a key of some table; one that is not cannot be said to be of a table that is shown.
     entities: frozenset[str]
 
 
@@ -41,17 +45,18 @@ def read(manifest: Mapping[str, Any]) -> dict[str, Metric]:
             continue
         filters = [text for part in _with_filters(node) for text in _filters(part)]
         lines = [_formula(node, measures), *(f"where {_readable(f)}" for f in _filters(node))]
+        direct = list(dict.fromkeys(_direct(node, nodes, models)))
         found[metric_id] = Metric(
             id=metric_id,
             name=node["name"],
             title=node["label"] or node["name"],
             type=node["type"],
             description=node["description"] or "",
-            inputs=tuple(n for n in node["depends_on"]["nodes"] if n in nodes),
-            tables=tuple(_tables(node, models)),
+            inputs=tuple(n for n in direct if n in nodes),
+            tables=tuple(n for n in direct if n not in nodes),
             every_table=frozenset(_every_table(metric_id, nodes, models)),
             definition="\n".join(lines),
-            entities=frozenset(m[1] for text in filters for m in _DIMENSION.finditer(text) if m[1]),
+            entities=frozenset(key for text in filters for key in _keys(text)),
         )
     return found
 
@@ -64,6 +69,19 @@ def entities(manifest: Mapping[str, Any]) -> dict[str, frozenset[str]]:
         for model in manifest["semantic_models"].values()
         for table in model["depends_on"]["nodes"]
     }
+
+
+def _direct(
+    node: Mapping[str, Any], nodes: Mapping[str, Any], models: Mapping[str, Any]
+) -> Iterator[str]:
+    """Name what a metric reads. In the place of a private metric, what that one reads."""
+    yield from _tables(node, models)
+    for source in node["depends_on"]["nodes"]:
+        if source in nodes:
+            if nodes[source]["type_params"].get("is_private"):
+                yield from _direct(nodes[source], nodes, models)
+            else:
+                yield source
 
 
 def _tables(node: Mapping[str, Any], models: Mapping[str, Any]) -> Iterator[str]:
@@ -147,6 +165,26 @@ def _filters(node: Mapping[str, Any]) -> list[str]:
     return [one["where_sql_template"].strip() for one in declared.get("where_filters", ())]
 
 
+def _keys(condition: str) -> Iterator[str]:
+    """Name everything in a filter that could be of another table.
+
+    `Dimension('order__customer__grade')` is a column, `grade`, reached through two entities.
+    Of any call that is not known here, every name counts.
+    """
+    for expression in _EXPRESSION.findall(condition):
+        call = _CALL.match(expression)
+        names = [name for name in _QUOTED.findall(expression) if name not in _GRAINS]
+        if not call or not names:
+            yield expression
+            continue
+        first, *others = names
+        parts = first.split("__")
+        yield from parts[:-1] if call[1] in {"Dimension", "TimeDimension"} else parts
+        yield from others
+
+
 def _readable(condition: str) -> str:
     """Turn `{{ Dimension('order__is_food') }} = true` into `order__is_food = true`."""
-    return _DIMENSION.sub(lambda m: "__".join(part for part in m.groups() if part), condition)
+    return _EXPRESSION.sub(
+        lambda found: " by ".join(_QUOTED.findall(found[1])) or found[0], condition
+    )

@@ -119,7 +119,9 @@ enlightenviz build   -> dist/public/       to a public file host
   same results as dbt 1.12. It writes `catalog.json` only with `--write-catalog`.
 - **A metric's page** has its description, its type, and its path from the sources, through
   the metrics it is made of. How it is computed is SQL, so it is shown when `show` has
-  `sql`. A metric that dbt marks as private has no page: it exists to build others.
+  `sql`. A metric that dbt marks as private has no page, since it exists to
+  build others, and the path goes on without it. When a filter has a name that is not a key
+  of a table in the site, the whole definition is left out.
 - The health of a table is its last build, its tests and, for a source, the age of its
   newest row when dbt checked it. The page does not count the hours since, because it
   is as old as its build. dbt's messages are left out: they can hold data and paths.

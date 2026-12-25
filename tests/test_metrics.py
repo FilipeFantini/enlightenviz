@@ -104,6 +104,36 @@ def test_a_definition_reads_as_it_was_meant(
     assert metrics.read(manifest)[node["unique_id"]].definition == said
 
 
+@pytest.mark.parametrize(
+    ("condition", "keys", "said"),
+    [
+        ("{{ Dimension('order__is_food') }}", {"order"}, "order__is_food"),
+        ('{{ Dimension("is_food") }}', set(), "is_food"),
+        ("{{Dimension('order__customer__grade')}}", {"order", "customer"}, None),
+        ("{{ Entity('employee') }}", {"employee"}, "employee"),
+        ("{{ Entity('order__employee') }}", {"order", "employee"}, None),
+        ("{{ TimeDimension('order__day', 'month') }}", {"order"}, "order__day by month"),
+        ("{{ Dimension('order__day').grain('month') }}", {"order"}, "order__day by month"),
+        ("{{ Dimension('grade', entity_path=['employee']) }}", {"employee"}, None),
+        ("{{ Metric('wages', group_by=['order']) }}", {"wages", "order"}, None),
+        ("{{ var_of_someone }}", {" var_of_someone "}, None),
+    ],
+)
+def test_every_name_in_a_filter_that_may_be_of_another_table_is_known(
+    condition: str, keys: set[str], said: str | None
+) -> None:
+    node = metric("tested", ["semantic_model.shop.orders"])
+    node["filter"] = {"where_filters": [{"where_sql_template": f"{condition} = 1"}]}
+    manifest = {
+        "metrics": {node["unique_id"]: node},
+        "semantic_models": {"semantic_model.shop.orders": semantic_model("orders", "order")},
+    }
+    found = metrics.read(manifest)[node["unique_id"]]
+    assert found.entities == keys
+    if said:
+        assert found.definition.endswith(f"where {said} = 1")
+
+
 def test_a_metric_has_the_path_from_its_source(
     project: DbtProject, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -112,6 +142,7 @@ def test_a_metric_has_the_path_from_its_source(
         metric("revenue", ["semantic_model.shop.fct_revenue"]),
         metric("growth", ["metric.shop.revenue"], "derived", expr="revenue * 2", metrics=[ONE]),
         metric("hidden_part", ["semantic_model.shop.fct_revenue"], is_private=True),
+        metric("on_hidden", ["metric.shop.hidden_part"], "derived", expr="1", metrics=[ONE]),
     )
     # A board that reads a metric reads the tables behind it.
     project.exposure("revenue", ["metric.shop.growth"])
@@ -127,8 +158,10 @@ def test_a_metric_has_the_path_from_its_source(
     table = (root / "tables/fct_revenue.html").read_text()
     assert table.index("metrics/growth.html") < table.index("metrics/revenue.html")
     assert "../boards/revenue.html" in table
-    assert "2 metrics" in (root / "index.html").read_text()
+    assert "3 metrics" in (root / "index.html").read_text()
     assert not (root / "metrics/hidden_part.html").exists()
+    # A metric made of a private one still has its path.
+    assert 'href="../tables/fct_revenue.html"' in (root / "metrics/on_hidden.html").read_text()
 
 
 def test_a_public_site_has_no_metric_from_outside_it(
