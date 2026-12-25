@@ -1,7 +1,9 @@
 # The finance example
 
 A small dbt project with invented invoices, one board, and the
-[`enlightenviz.toml`](enlightenviz.toml) that turns them into a site.
+[`enlightenviz.toml`](enlightenviz.toml) that turns them into a site:
+[the demo](https://filipefantini.github.io/enlightenviz/), which CI builds and publishes
+after each change to `main`.
 
 [`dev/example.sh`](../../dev/example.sh) runs it from start to end in containers. The site
 stays in `dist/public`. To see it, serve that directory with any file server, such as

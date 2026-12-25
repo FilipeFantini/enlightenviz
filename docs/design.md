@@ -5,9 +5,9 @@ new decision of the operator's, not an edit.
 
 **Built so far,** from section 3: the pages of the boards, the tables and the metrics, the
 lineage, the health, the search, the JSON next to the pages, errors as JSON, the choice of
-projects for each site, light and dark, `login` and `check`.
-**Not yet,** from section 10: the look, approved by the operator. After it, the demo and the
-first release.
+projects for each site, light and dark, `login` and `check`. The demo is published before the
+look is approved, by the operator's decision of 2026-12-25, so that it can be seen on a phone.
+**Not yet,** from section 10: the look, approved by the operator. After it, the first release.
 
 ## 1. What this is
 

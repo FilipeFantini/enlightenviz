@@ -12,6 +12,7 @@ dependencies = ["jinja2>=3.1.6"]
 enlightenviz = "enlightenviz.cli:main"
 
 [project.urls]
+Demo = "https://filipefantini.github.io/enlightenviz/"
 Repository = "https://github.com/FilipeFantini/enlightenviz"
 
 [dependency-groups]

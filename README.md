@@ -8,13 +8,16 @@ EnlightenViz puts the boards, tables, metrics, lineage and health of your dbt pr
 static website, all with the same look. It reads the files that dbt already writes,
 so the information is there, it's just in the dark.
 
+**[See the demo](https://filipefantini.github.io/enlightenviz/):** the site of the
+[finance example](examples/finance), with invented data.
+
 > **Status: early, and not released.** Boards, tables, metrics, lineage, health and
 > search work today. The configuration may still change. The plan, and when I'd give up
 > on it, is in the [design](docs/design.md).
 
 <p align="center">
   <img src="docs/table-page.png" alt="A table's page: its description, its owner, its lineage from the source to the board, the metrics computed from it, its columns with their types, and the result of each test" width="720">
-  <br><sub>A page of the <a href="examples/finance">finance example</a>, with invented data.</sub>
+  <br><sub>A page of the <a href="https://filipefantini.github.io/enlightenviz/">demo</a>.</sub>
 </p>
 
 ## Why
