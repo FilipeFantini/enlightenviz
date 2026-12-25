@@ -1,5 +1,6 @@
-# The queries and the charts, shared by the three drawings of this board.
+# The queries and the charts, shared by the four drawings of this board.
 title: Revenue
+notes: What was invoiced since 2025, by month, product line and country.
 source: warehouse
 
 queries:

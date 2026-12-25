@@ -40,6 +40,7 @@ header :focus-visible { outline-color: var(--lit); }
 header > div, main, footer { max-width: calc(var(--page) + 48px); margin: auto; padding: 0 24px; }
 header > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; min-height: 52px; }
 .name { display: flex; align-items: center; gap: 8px; font-weight: 650; text-decoration: none; }
+.name b { font-weight: inherit; color: var(--lit); }
 nav { display: flex; gap: 16px; }
 nav a { padding: 6px 0 3px; color: #c9c5e0; text-decoration: none; border-bottom: 3px solid transparent; }
 nav a:hover { color: #fff; }
@@ -60,11 +61,15 @@ section h2 { margin-top: 0; }
 time { white-space: nowrap; }
 .above { margin: 22px 0 2px; color: var(--dim); }
 .question, .missing { color: var(--dim); }
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; padding: 0; list-style: none; }
-.cards li { position: relative; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin: 18px 0 0; padding: 0; list-style: none; }
+.cards li { position: relative; max-width: 498px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .cards li:hover { border-color: var(--dim); }
-.cards a { font-weight: 600; }
+.cards a { font-size: 17px; font-weight: 600; }
 .cards a::after { content: ""; position: absolute; inset: 0; }
+.cards p { margin: 4px 0 0; color: var(--dim); }
+/* The top of the board, small: a drawing takes the width it is given. */
+.preview { aspect-ratio: 5/3; margin: -14px -16px 14px; border-bottom: 1px solid var(--line); overflow: hidden; }
+.preview iframe { height: 100%; }
 
 .first { margin-top: 28px; }
 
@@ -114,8 +119,23 @@ td p + p { margin-top: 6px; }
 
 .about { display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 14px 0; color: var(--dim); font-size: 14px; border-bottom: 1px solid var(--line); }
 .about a { color: var(--ink); }
-.board iframe { display: none; width: 100%; margin: auto; border: 0; }
-.board .light { display: block; }
+
+/* Of a board's drawings, the browser loads only the one that is shown. */
+.frames iframe { display: none; width: 100%; margin: auto; border: 0; }
+.frames .light { display: block; }
+@media (prefers-color-scheme: dark) {
+  .frames:has(.dark) .light { display: none; }
+  .frames .dark { display: block; }
+}
+@media (max-width: 600px) {
+  .frames:has(.phone) :is(.light, .dark) { display: none; }
+  .frames .phone { display: block; }
+}
+@media (max-width: 600px) and (prefers-color-scheme: dark) {
+  .frames:has(.phone-dark) .phone { display: none; }
+  .frames .phone-dark { display: block; }
+}
+
 @media (max-width: 600px) {
   header > div, main, footer { padding-inline: 14px; }
   header form, header input { width: 100%; }

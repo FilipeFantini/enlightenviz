@@ -12,5 +12,5 @@ stays in `dist/public`. To see it, serve that directory with any file server, su
 | File | What it shows |
 |---|---|
 | [`build.sh`](build.sh) | What a project already runs. `dct exposures` comes before `dbt docs generate`, or dbt does not know the boards. The results of the tests are copied before the next command replaces them. |
-| [`charts/`](charts) | Two boards that link to each other. Each has three drawings (light, dark, phone), which share their queries. |
+| [`charts/`](charts) | Two boards that link to each other. Each has four drawings (light and dark, for a computer and for a phone), which share their queries. |
 | [`enlightenviz.toml`](enlightenviz.toml) | What is published. |

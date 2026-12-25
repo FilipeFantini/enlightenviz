@@ -17,7 +17,7 @@
 <body>
 <a class="skip" href="#content">Skip to the content</a>
 <header><div>
-<a class="name" href="{{ root }}index.html"><img src="{{ root }}logo.svg" alt="" width="26" height="26">{{ site_title }}</a>
+<a class="name" href="{{ root }}index.html"><img src="{{ root }}logo.svg" alt="" width="26" height="26"><span>{% if site_title == "EnlightenViz" %}En<b>light</b>enViz{% else %}{{ site_title }}{% endif %}</span></a>
 <nav aria-label="Site">
 <a href="{{ root }}index.html"{% if section == "boards" %} aria-current="true"{% endif %}>Boards</a>
 <a href="{{ root }}tables.html"{% if section == "tables" %} aria-current="true"{% endif %}>Tables</a>

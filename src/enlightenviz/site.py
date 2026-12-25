@@ -80,7 +80,8 @@ def _pages(config: Config, view: View, dbt: Dbt, new: Path) -> None:
 
     page = _Page(templates, new, check.declared(login=view.login))
     page.same("index.html", data.index(view, config.title, dbt))
-    page("portal.html", "index.html")
+    titles = {**view.names, **{metric.id: metric.title for metric in view.metrics.values()}}
+    page("portal.html", "index.html", few=lambda ids: _few([titles[i] for i in ids]))
     page("tables.html", "tables.html")
     page("health.html", "health.html")
     names = {i: item.name for i, item in view.tables.items()}
@@ -199,8 +200,7 @@ def _board(chosen: Board, project: Project, view: View, new: Path, page: "_Page"
     address = view.pages[exposure.id]
     slug = Path(address).stem
     (new / "drawings").mkdir(exist_ok=True)
-    variants = {"light": chosen.drawing, "dark": chosen.dark, "phone": chosen.phone}
-    frames = {name: board.read(path) for name, path in variants.items() if path}
+    frames = {name: board.read(path) for name, path in chosen.drawings.items()}
     for name, drawing in frames.items():
         (new / "drawings" / f"{slug}.{name}.html").write_text(
             board.isolated(drawing, f"../{address}", check.generator(login=view.login)),
@@ -232,13 +232,7 @@ def _frame_css(frames: Mapping[str, board.Drawing]) -> str:
     # Under this width its text is too small to read, so it scrolls sideways instead.
     wide = ".board .light,.board .dark"
     rules.append(f"{wide}{{min-width:{min(light.width, 720):g}px}}")
-    if "dark" in frames:
-        show_dark = ".board .light{display:none}.board .dark{display:block}"
-        rules.append(f"@media(prefers-color-scheme:dark){{{show_dark}}}")
-    small = f"{wide}{{min-width:{light.width:g}px}}"
-    if "phone" in frames:
-        small = f"{wide}{{display:none}}.board .phone{{display:block}}"
-    rules.append(f"@media(max-width:600px){{{small}}}")
+    rules.append(f"@media(max-width:600px){{{wide}{{min-width:{light.width:g}px}}}}")
     return "\n".join(rules) + "\n"
 
 
@@ -246,6 +240,11 @@ def prose(text: str) -> Markup:
     """A description of dbt's: paragraphs and `code`. All the rest is shown as it was written."""
     paragraphs = re.split(r"\n\s*\n", text.strip()) if text.strip() else []
     return Markup("").join(Markup("<p>{}</p>").format(_code(p)) for p in paragraphs)
+
+
+def _few(names: list[str], most: int = 4) -> str:
+    more = [f"and {len(names) - most} more"] if len(names) > most else []
+    return ", ".join([*names[:most], *more])
 
 
 def _moment(time: datetime) -> Markup:

@@ -24,6 +24,8 @@ white is hard to see.
 
 ## The name
 
+- In the top bar of a site, "light" is lit, as in the banner. A site with a title of its own
+  shows that title, with nothing lit.
 - **EnlightenViz** in text, `enlightenviz` for the command, the package and the
   repository.
 - **Tagline:** *Shed some light on your dbt project.*

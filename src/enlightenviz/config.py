@@ -15,9 +15,8 @@ SHOWABLE = ("emails", "paths", "sql")
 @dataclass(frozen=True)
 class Board:
     name: str
-    drawing: Path
-    dark: Path | None
-    phone: Path | None
+    # `light`, and those of `dark`, `phone` and `phone-dark` that it has.
+    drawings: Mapping[str, Path]
 
 
 @dataclass(frozen=True)
@@ -141,15 +140,14 @@ def _project(table: _Table, root: Path) -> Project:
 
 
 def _board(table: _Table, root: Path) -> Board:
-    dark, phone = table.optional_text("dark"), table.optional_text("phone")
-    board = Board(
-        name=table.text("name"),
-        drawing=root / table.text("drawing"),
-        dark=root / dark if dark else None,
-        phone=root / phone if phone else None,
-    )
+    name, drawings = table.text("name"), {"light": root / table.text("drawing")}
+    for key in ("dark", "phone", "phone_dark"):
+        if path := table.optional_text(key):
+            drawings[key.replace("_", "-")] = root / path
+    if "phone-dark" in drawings and "phone" not in drawings:
+        raise BuildError(table.where, "there is a `phone_dark` and no `phone`", "add `phone`")
     table.done()
-    return board
+    return Board(name, drawings)
 
 
 def _site(table: _Table, root: Path, projects: Mapping[str, Project]) -> Site:

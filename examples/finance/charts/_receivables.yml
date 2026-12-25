@@ -1,5 +1,6 @@
-# The queries and the charts, shared by the three drawings of this board.
+# The queries and the charts, shared by the four drawings of this board.
 title: Receivables
+notes: 'What is still to be paid: how much, since when, and where.'
 source: warehouse
 
 queries:
