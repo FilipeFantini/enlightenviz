@@ -50,6 +50,22 @@ dev/example.sh        # `example`: the finance example, in examples/finance/dist
 A check says how to fix what it found. Coverage is measured, not enforced: a percentage is
 easy to reach with tests that prove nothing.
 
+## A release
+
+1. A pull request raises `version` in `pyproject.toml`.
+2. The tag, `v` and the version, goes on its commit in `main`. The workflow `release` builds
+   the package with [`dev/package.sh`](dev/package.sh), publishes it on
+   [PyPI](https://pypi.org/project/enlightenviz/), and then on GitHub with its bill of
+   materials: the list of what it installs, in CycloneDX.
+
+Nobody holds a password for PyPI: it accepts the package from that workflow alone, by a
+short-lived proof of identity that GitHub signs. The same proof signs the files, so anyone
+can see which commit they were built from:
+
+```
+gh attestation verify enlightenviz-*.whl -R FilipeFantini/enlightenviz
+```
+
 ## Repository settings
 
 These live on GitHub, not in a file. They are listed so that a change to them is noticed.
@@ -58,10 +74,11 @@ These live on GitHub, not in a file. They are listed so that a change to them is
 |---|---|
 | Ruleset on `main` | Pull request, the five required checks, and review threads resolved; no force push, no deletion, nobody bypasses it |
 | Pages | Published by the workflow `demo`, only from `main` |
+| Environment `pypi` | Only for tags that start with `v` |
 | Merge | Squash only, auto-merge allowed; the branch is deleted |
 | Secret scanning, push protection | On |
 | Dependabot | Alerts and security updates on; [weekly updates](.github/dependabot.yml) of the actions, the Python packages and the images of the Dockerfiles |
 | CodeQL default setup | On, for the workflows |
 | Private vulnerability reporting | On |
-| Actions | Pinned by full commit; the token only reads, except that `agent review` comments on pull requests and `demo` publishes to Pages; a run from any outside contributor waits for approval, except `agent review`, which stops at a fork |
+| Actions | Pinned by full commit; the token only reads, except that `agent review` comments on pull requests, `demo` publishes to Pages and `release` creates the release; a run from any outside contributor waits for approval, except `agent review`, which stops at a fork |
 | Actions policy | `pull_request_target`, which GitHub blocks in public repositories, is allowed for `agent-review.yml` alone |
