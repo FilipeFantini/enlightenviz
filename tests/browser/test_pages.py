@@ -81,7 +81,7 @@ def site(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
     bare = hostile.replace(guard[0], "").replace(policy[0], "")
     for name, text in {"hostile": hostile, "bare": bare}.items():
         (root / f"drawings/{name}.light.html").write_text(text)
-        framed = re.sub(r"<iframe class=\"(dark|phone)\".*?</iframe>", "", page)
+        framed = re.sub(r"<iframe class=\"(dark|phone|phone-dark)\".*?</iframe>", "", page)
         (root / f"boards/{name}.html").write_text(framed.replace("revenue.light", f"{name}.light"))
 
     server = ThreadingHTTPServer(("127.0.0.1", 8000), partial(_Quiet, directory=str(root)))
@@ -147,7 +147,7 @@ def test_the_attack_works_where_nothing_stops_it(browser: Browser, arrived: list
         (1440, "dark", "dark"),
         (768, "light", "light"),
         (375, "light", "phone"),
-        (375, "dark", "phone"),
+        (375, "dark", "phone-dark"),
     ],
 )
 def test_the_board_fits_and_only_one_is_loaded(
@@ -167,6 +167,29 @@ def test_the_board_fits_and_only_one_is_loaded(
         " document.documentElement.scrollWidth - innerWidth]"
     )
     assert max(cut) <= 1
+    page.context.close()
+
+
+def test_a_board_on_the_home_page_is_only_a_picture(
+    browser: Browser, site: Path, arrived: list[str]
+) -> None:
+    home = (site / "index.html").read_text()
+    assert 'src="drawings/revenue.light.html"' in home
+    (site / "home.html").write_text(home.replace("revenue.light", "bare.light"))
+    result, end = attack(browser, "home.html", arrived)
+    assert result == {}
+    assert arrived == []
+    assert end == f"{OURS}/home.html"
+    page = browser.new_page(viewport={"width": 1280, "height": 900})
+    asked: list[str] = []
+    page.on("request", lambda request: asked.append(request.url))
+    page.goto(f"{OURS}/index.html")
+    page.wait_for_timeout(500)
+    drawings = {url for url in asked if "/drawings/" in url}
+    assert drawings == {f"{OURS}/drawings/{b}.light.html" for b in ("revenue", "receivables")}
+    # A click anywhere on the picture opens the board's page.
+    page.locator(".preview").first.click(force=True)
+    page.wait_for_url(f"{OURS}/boards/revenue.html")
     page.context.close()
 
 
@@ -327,6 +350,10 @@ def test_every_page_is_whole_in_every_size(browser: Browser, site: Path) -> None
             page.wait_for_timeout(150)
             wide = page.evaluate("document.documentElement.scrollWidth - innerWidth")
             assert wide <= 0, f"{address} at {width} px"
+            if address == "index.html":
+                # The boards' scripts, which that page is meant to refuse.
+                refused = f"Blocked script execution in '{OURS}/drawings/"
+                said[:] = [text for text in said if not text.startswith(refused)]
         assert all(url.startswith((OURS, "data:")) for url in asked)
         assert said == []
         page.context.close()

@@ -11,16 +11,31 @@
 <ul class="cards">
 {% for chosen in project.boards %}
 {% set exposure = view.exposures[chosen.name] %}
-<li><a href="{{ view.pages[exposure.id] }}">{{ exposure.title }}</a>
+{% set page = view.pages[exposure.id] %}
+<li>{# A picture of the board: its scripts do not run, and nothing in it can be reached. #}
+<div class="preview frames" inert>
+{% for name in chosen.drawings %}
+<iframe class="{{ name }}" src="{{ page|replace("boards/", "drawings/")|replace(".html", "." ~ name ~ ".html") }}" title="{{ exposure.title }}" sandbox="" scrolling="no" loading="lazy"></iframe>
+{% endfor %}
+</div>
+<a href="{{ page }}">{{ exposure.title }}</a>
 {{ exposure.description|prose }}</li>
 {% endfor %}
 </ul>
 {% endif %}
-<p><a href="tables.html#{{ project.id }}">{{ view.tables_of[project.id]|length }} tables</a>
-{% if view.metrics_of[project.id] %}· <a href="metrics.html#{{ project.id }}">{{ view.metrics_of[project.id]|length }} metrics</a>{% endif %}
+<ul class="cards">
+{% set tables = view.tables_of[project.id] %}
+<li><a href="tables.html#{{ project.id }}">{{ tables|length }} table{{ "s" if tables|length != 1 }}</a>
+<p>{{ few(tables) }}</p></li>
+{% set metrics = view.metrics_of[project.id] %}
+{% if metrics %}<li><a href="metrics.html#{{ project.id }}">{{ metrics|length }} metric{{ "s" if metrics|length != 1 }}</a>
+<p>{{ few(metrics) }}</p></li>{% endif %}
 
 {% if project.id in view.health_of %}{% set found = view.health_of[project.id] %}
-· <a href="health.html#{{ project.id }}">Health</a>: {{ state(found.state, found.headline) }}{% endif %}</p>
+<li><a href="health.html#{{ project.id }}">Health</a>: {{ state(found.state, found.headline) }}
+<p>{% for name, counted in found.parts.items() %}{{ name }}: {{ counted|summary }}{{ ". " if not loop.last }}{% endfor %}</p></li>{% endif %}
+
+</ul>
 </section>
 {% endfor %}
 {# With no metric to list, there is no page of metrics to say this. #}

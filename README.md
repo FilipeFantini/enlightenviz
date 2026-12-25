@@ -79,7 +79,7 @@ paths = ["models/staging", "models/marts"]
 [[project.board]]
 name = "revenue"                       # the exposure that `dct exposures` wrote
 drawing = "renders/revenue.html"       # what `dct render --format html` drew
-dark = "renders/revenue_dark.html"     # optional, and so is `phone`
+dark = "renders/revenue_dark.html"     # optional, and so are `phone` and `phone_dark`
 
 [[site]]
 output = "dist/public"
@@ -90,7 +90,8 @@ show = ["paths", "sql"]                # optional; `emails` of the owners is the
 
 Only the tables and sources under `paths` are published, with the sources they read and the
 metrics computed from them alone. The
-[finance example](examples/finance) is a whole project, with two boards in three versions each.
+[finance example](examples/finance) is a whole project, with two boards, each drawn for
+light, dark and phone.
 
 **For a site behind a login,** write `login = true`, put your proxy in front, and then ask
 for the site as a stranger would:

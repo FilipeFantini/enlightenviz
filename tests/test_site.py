@@ -117,6 +117,9 @@ def test_a_board_is_framed_with_only_its_scripts_allowed(
     assert run(project, monkeypatch) == 0
     page = (project.root / PUBLIC / "boards/revenue.html").read_text()
     assert re.findall(r'sandbox="([^"]*)"', page) == ["allow-scripts"] * 2
+    # On the home page it is a picture: not even its scripts.
+    home = (project.root / PUBLIC / "index.html").read_text()
+    assert re.findall(r'sandbox="([^"]*)"', home) == [""] * 2
     css = (project.root / PUBLIC / "boards/revenue.css").read_text()
     assert ".board .light{aspect-ratio:1012/1032.5;" in css
 
@@ -272,3 +275,25 @@ def test_the_logo_is_the_approved_one() -> None:
     root = Path(__file__).parent.parent
     ours = Path(site.__file__).parent / "static/logo.svg"
     assert ours.read_bytes() == (root / "docs/identity/logo.svg").read_bytes()
+
+
+def test_the_home_names_a_few_and_counts_the_rest(
+    project: DbtProject, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for n in range(6):
+        project.model(f"a{n}", "finance", [])
+    assert run(project, monkeypatch) == 0
+    home = (project.root / PUBLIC / "index.html").read_text()
+    assert re.search(r"<p>a0, a1, a2, a3, and \d more</p>", home)
+
+
+@pytest.mark.parametrize(
+    ("title", "shown"),
+    [("EnlightenViz", "En<b>light</b>enViz"), ("Light & data", "Light &amp; data")],
+)
+def test_the_light_is_lit_only_in_our_own_name(
+    project: DbtProject, monkeypatch: pytest.MonkeyPatch, title: str, shown: str
+) -> None:
+    project.config.write_text(f'title = "{title}"\n' + project.config.read_text())
+    assert run(project, monkeypatch) == 0
+    assert f"<span>{shown}</span></a>" in (project.root / PUBLIC / "index.html").read_text()

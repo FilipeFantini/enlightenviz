@@ -12,6 +12,11 @@ title = "A"
 question = "?"
 paths = ["models"]
 """
+BOARD = """
+[[project.board]]
+name = "b"
+drawing = "b.html"
+"""
 SITE = """
 [[site]]
 output = "dist"
@@ -53,6 +58,7 @@ def test_paths_start_at_the_file(tmp_path: Path) -> None:
         (PROJECT.replace('["models"]', '"models"') + SITE, "`paths` must be a list"),
         (PROJECT + PROJECT + SITE, "`a` appears twice"),
         (PROJECT + SITE.replace('"a"', '"b"'), "no project `b`"),
+        (PROJECT + BOARD + 'phone_dark = "x.html"\n' + SITE, "a `phone_dark` and no `phone`"),
         (PROJECT + SITE + SITE, "share a directory"),
         (PROJECT + SITE + SITE.replace("dist", "dist/inner"), "share a directory"),
     ],

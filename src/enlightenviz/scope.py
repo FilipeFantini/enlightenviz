@@ -89,7 +89,8 @@ def view(site: Site, dbt: Dbt, everything: Health) -> View:
         "boards": {exposure.id: exposure.name for exposure in exposures.values()},
         "metrics": {metric.id: metric.name for metric in metrics.values()},
     }
-    used = {variant for p in site.projects for b in p.boards for variant in _stems(b)}
+    drawn = [path for p in site.projects for b in p.boards for path in b.drawings.values()]
+    used = {path.stem for path in drawn}
     left_out = [
         exposure.name
         for exposure in dbt.exposures.values()
@@ -192,10 +193,6 @@ def _project_health(
         parts={name: Counter(found) for name, found in states.items() if found},
         problems=tuple(sorted(bad, key=lambda p: p.state != health.FAILED)),
     )
-
-
-def _stems(chosen: Board) -> list[str]:
-    return [path.stem for path in (chosen.dark, chosen.phone) if path]
 
 
 def _tables_of(project: Project, dbt: Dbt) -> tuple[str, ...]:

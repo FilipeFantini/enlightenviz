@@ -149,9 +149,13 @@ enlightenviz build   -> dist/public/       to a public file host
   1012 px wide shows its 11 px text at under 4 px on a phone. In dbt Charts the variant is
   a short file that `extends` the board. The browser loads only the one it shows. Without
   a phone variant the board keeps its size and scrolls sideways; without a dark one it
-  stays light.
+  stays light. The two together, dark on a phone, are a fourth drawing, `phone_dark`.
+- **The home page shows the top of each board,** small, from the same drawing. There it is a
+  picture: its frame runs no script and takes no click, and the card around it leads to the
+  board. The cost is the drawing's weight on the home page, once for each board that comes
+  into view; opening that board then loads nothing new.
 - **A variant is not another board.** `dct exposures` writes one exposure per file, so the
-  configuration says which files are the same board, or the lineage would show three.
+  configuration says which files are the same board, or the lineage would show four.
 - `dct exposures` runs before `dbt docs generate`, or the manifest does not have the boards.
 - **A link inside a board opens in a new tab,** by the operator's decision of 2026-12-25, to
   be tried. The board only asks: a small script of our page opens the link, after a click
@@ -186,6 +190,7 @@ name = "revenue"                        # the exposure
 drawing = "renders/revenue.html"
 dark = "renders/revenue_dark.html"      # optional
 phone = "renders/revenue_phone.html"    # optional
+phone_dark = "renders/revenue_phone_dark.html"   # optional
 
 [[site]]
 output = "dist/public"

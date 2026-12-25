@@ -8,6 +8,8 @@ dbt build --quiet --exclude resource_type:seed
 cp target/run_results.json target/build_results.json
 dbt source freshness --quiet
 dbt docs generate --quiet
-dct render charts/revenue.yml charts/revenue_dark.yml charts/revenue_phone.yml \
-  charts/receivables.yml charts/receivables_dark.yml charts/receivables_phone.yml \
-  --format html --output 'renders/{stem}.html'
+for board in revenue receivables; do
+  dct render "charts/$board.yml" "charts/${board}_dark.yml" \
+    "charts/${board}_phone.yml" "charts/${board}_phone_dark.yml" \
+    --format html --output 'renders/{stem}.html'
+done
