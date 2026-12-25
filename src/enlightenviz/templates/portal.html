@@ -23,4 +23,7 @@
 · <a href="health.html#{{ project.id }}">Health</a>: {{ state(found.state, found.headline) }}{% endif %}</p>
 </section>
 {% endfor %}
+{# With no metric to list, there is no page of metrics to say this. #}
+{% if view.unseen_metrics and not view.metrics %}<p class="missing">{{ view.unseen_metrics }} metric{{ "s" if view.unseen_metrics > 1 }} also read{{ "s" if view.unseen_metrics == 1 }} tables that this site does not show.</p>{% endif %}
+
 {% endblock %}
