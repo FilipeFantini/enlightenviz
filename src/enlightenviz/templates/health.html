@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "state.html" import state %}
+{% set section = "health" %}
+{% set health = view.health %}
+{% block title %}Health{% endblock %}
+{% block content %}
+<h1 class="first">Health</h1>
+<p class="missing">{% if health.ran_at %}Results of <code>dbt {{ health.command }}</code>, {{ health.ran_at|moment }}.{% else %}No results of tests: {{ health.missing }}.{% endif %}
+
+{% if health.checked_at %}Age of the sources, checked {{ health.checked_at|moment }}.{% else %}The age of the sources is not known: there is no sources.json.{% endif %}</p>
+{% for project in view.projects if project.id in view.health_of %}
+{% set found = view.health_of[project.id] %}
+<section id="{{ project.id }}">
+<h2>{{ project.title }}</h2>
+<dl class="parts">
+{% for name, summary in found.parts.items() %}
+<div><dt>{{ name }}</dt><dd>{{ summary }}</dd></div>
+{% endfor %}
+</dl>
+{% if found.problems %}
+<div class="wide" role="region" aria-label="What is wrong in {{ project.title }}" tabindex="0">
+<table>
+<thead><tr><th scope="col">State</th><th scope="col">Where</th><th scope="col">What</th></tr></thead>
+<tbody>
+{% for problem in found.problems %}
+<tr><td>{{ state(problem.state, problem.state) }}</td><td>{% for id in problem.tables %}<a href="{{ view.pages[id] }}">{{ view.tables[id].name }}</a>{{ ", " if not loop.last }}{% endfor %}</td><td class="text">{{ problem.what }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% else %}
+<p>{{ state(found.state, found.headline|capitalize) }}</p>
+{% endif %}
+</section>
+{% endfor %}
+{% if view.unseen_checks %}<p class="missing">{{ view.unseen_checks }} more test{{ "s" if view.unseen_checks > 1 }} also read{{ "s" if view.unseen_checks == 1 }} tables that this site does not show.</p>{% endif %}
+{% endblock %}

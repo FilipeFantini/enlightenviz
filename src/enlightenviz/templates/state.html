@@ -1,0 +1,2 @@
+{# A state is said in words. Its mark and its colour only repeat it. #}
+{% macro state(name, text) %}<span class="state {{ name|replace(" ", "-") }}">{{ text }}</span>{% endmacro %}

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "state.html" import state %}
 {% set section = "tables" %}
 {% block title %}{{ table.name }}{% endblock %}
 {% block content %}
@@ -41,5 +42,25 @@
 </div>
 {% else %}
 <p class="missing">dbt's files list no column of this table{{ "" if has_catalog else ": there is no catalog.json" }}.</p>
+{% endif %}
+{% set health = view.health %}
+{% set built, fresh, checks = health.results.get(table.id), health.freshness.get(table.id), view.checks.get(table.id, ()) %}
+{% if built or fresh or checks %}
+<h2 id="health">Health</h2>
+<div class="wide" role="region" aria-label="Health of {{ table.name }}" tabindex="0">
+<table>
+<thead><tr><th scope="col">Check</th><th scope="col">Result</th></tr></thead>
+<tbody>
+{% if built %}<tr><td class="text">Built by <code>dbt {{ health.command }}</code>, {{ health.ran_at|moment }}</td><td>{{ state(built.state, built.state) }}</td></tr>{% endif %}
+
+{% if fresh %}<tr><td class="text">{% if fresh.newest %}Newest row {{ fresh.newest|moment }}, {{ fresh.age }} old when checked{% else %}The age of its data, which dbt could not read{% endif %}</td><td>{{ state(fresh.state, fresh.state) }}</td></tr>{% endif %}
+
+{% for check in checks %}
+{% set result = health.results.get(check.id) %}
+<tr><td class="text">{{ check.name }}{% if check.column %} on {{ check.column }}{% endif %}</td><td>{% if result %}{{ state(result.state, result.state) }}{% if result.rows %}, {{ result.rows }} row{{ "s" if result.rows > 1 }}{% endif %}{% else %}{{ state("not run", "not run") }}{% endif %}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
 {% endif %}
 {% endblock %}

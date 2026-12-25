@@ -17,11 +17,11 @@ docker run --rm --init --name enlightenviz-build --user "$me" -e HOME=/tmp -v "$
   sh -euc 'uv build -q --wheel -o /tmp/wheel
            uv tool run -q --from /tmp/wheel/*.whl enlightenviz build --config examples/finance/enlightenviz.toml'
 
-# One container for each browser, at the same time.
+# One container for each browser, at the same time. The other tests' conftest needs the package.
 in_browser() {
   docker run --rm --init --name "enlightenviz-$1" --network none --user "$me" -e HOME=/tmp \
     -v "$PWD:/repo:ro" enlightenviz-browsers \
-    python -m pytest -q -p no:cacheprovider tests/browser -k "$1"
+    python -m pytest -q -p no:cacheprovider --noconftest tests/browser -k "$1"
 }
 in_browser chromium & chromium=$!
 in_browser firefox & firefox=$!

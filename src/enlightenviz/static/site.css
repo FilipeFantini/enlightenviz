@@ -7,6 +7,9 @@
   --back: #fff;
   --lit: #ffd23f;
   --edge: #17152b;
+  --failed: #b3202f;
+  --warning: #8a5000;
+  --ok: #1d7046;
   --page: 1012px;
   color-scheme: light dark;
 }
@@ -20,6 +23,9 @@
     /* The background of dbt Charts' dark theme, so that a dark board has no border. */
     --back: #161616;
     --edge: #ffd23f;
+    --failed: #ff8a96;
+    --warning: #f0b35a;
+    --ok: #5fd39a;
   }
 }
 * { box-sizing: border-box; }
@@ -45,6 +51,8 @@ h2 { margin: 28px 0 0; font-size: 17px; }
 p { max-width: 65ch; margin: 8px 0; }
 code { font-size: .9em; background: var(--soft); padding: 1px 4px; border-radius: 4px; }
 section { padding-top: 28px; }
+section h2 { margin-top: 0; }
+time { white-space: nowrap; }
 .above { margin: 22px 0 2px; color: var(--dim); }
 .question, .missing { color: var(--dim); }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; padding: 0; list-style: none; }
@@ -52,6 +60,21 @@ section { padding-top: 28px; }
 .cards li:hover { border-color: var(--dim); }
 .cards a { font-weight: 600; }
 .cards a::after { content: ""; position: absolute; inset: 0; }
+
+.first { margin-top: 28px; }
+
+.state { white-space: nowrap; font-weight: 600; }
+.state::before { display: inline-block; width: 1.3em; content: "–" / ""; }
+.failed { color: var(--failed); }
+.failed::before { content: "✕" / ""; }
+.warning { color: var(--warning); }
+.warning::before { content: "!" / ""; }
+.ok { color: var(--ok); }
+.ok::before { content: "✓" / ""; }
+.not-run { color: var(--dim); }
+.parts { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 12px 0; }
+.parts dt { color: var(--dim); font-size: 13px; }
+.parts dd { margin: 0; }
 
 .wide, .lineage, .board { overflow-x: auto; }
 table { width: 100%; margin-top: 12px; border-collapse: collapse; font-size: 14px; }

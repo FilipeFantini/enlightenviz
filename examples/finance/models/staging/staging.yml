@@ -6,6 +6,11 @@ sources:
     tables:
       - name: invoices
         description: The invoices, as the ERP exports them. Here they are invented, and loaded from a seed.
+        # Invented too: the newest invoice is always 5 hours old, or the example would grow old.
+        loaded_at_query: select now() - interval 5 hour
+        config:
+          freshness:
+            warn_after: {count: 24, period: hour}
         columns:
           - name: invoice_id
             description: The number printed on the invoice.
