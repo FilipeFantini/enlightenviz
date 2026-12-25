@@ -159,6 +159,11 @@ enlightenviz build   -> dist/public/       to a public file host
   Firefox 162 a window opened by a hostile board could then replace our page with a false
   one. The cost that remains: a click on a hostile board can open an address that carries
   what the board itself knows.
+- **A link to another board opens that board's page,** when it is in the same site. It is
+  written as in dbt Charts (`/sales/revenue`, or `revenue.yml` from the same directory), and
+  `dct exposures` declares each board's file, so nothing is configured. What follows a `?`
+  is dropped, because a drawing cannot be filtered. A link to a board out of the site does
+  nothing, and neither does one that is not to a page, such as `mailto:`.
 - **A board must be whole on its own.** Lagom's Endurance board takes its colours from the
   CSS of the page made for it, so outside that page it is black, here or anywhere else.
 - One board's file is about 750 KB, 420 KB compressed, mostly its fonts.

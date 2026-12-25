@@ -1,0 +1,43 @@
+# The queries and the charts, shared by the three drawings of this board.
+title: Receivables
+source: warehouse
+
+queries:
+  open_now:
+    sql: |
+      select sum(amount) as open_amount, count(*) as invoices, min(issued_on) as oldest
+      from {{ ref('fct_revenue') }}
+      where not is_paid
+    formats: {open_amount: currency}
+  by_month:
+    sql: |
+      select revenue_month as issued, sum(amount) as open_amount
+      from {{ ref('fct_revenue') }}
+      where not is_paid
+      group by issued
+      order by issued
+    formats: {open_amount: currency}
+  by_line:
+    sql: |
+      select product_line, sum(amount) as open_amount
+      from {{ ref('fct_revenue') }}
+      where not is_paid
+      group by product_line
+      order by open_amount desc
+    formats: {open_amount: currency}
+  by_country:
+    sql: |
+      select country, count(*) as invoices, sum(amount) as open_amount
+      from {{ ref('fct_revenue') }}
+      where not is_paid
+      group by country
+      order by open_amount desc
+    formats: {open_amount: currency_whole}
+
+charts:
+  open: {type: kpi, query: open_now, value: open_amount, label: Still to be paid}
+  invoices: {type: kpi, query: open_now, value: invoices, label: Unpaid invoices}
+  oldest: {type: kpi, query: open_now, value: oldest, label: Oldest of them}
+  months: {type: bar, query: by_month, title: Still to Be Paid by Month of Issue}
+  lines: {type: bar, query: by_line, title: Still to Be Paid by Product Line}
+  countries: {type: table, query: by_country, title: Still to Be Paid by Country}

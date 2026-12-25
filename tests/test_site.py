@@ -91,6 +91,26 @@ def test_every_link_leads_to_a_page(project: DbtProject, monkeypatch: pytest.Mon
     assert links > 50
 
 
+def test_a_board_finds_only_the_boards_of_its_site(
+    project: DbtProject, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project.exposure("salaries", ["model.shop.salaries"], board="charts/hr/salaries.yml")
+    assert run(project, monkeypatch) == 0
+    boards = {
+        output: re.findall(
+            r'data-address="([^"]*)" data-boards=\'([^\']*)\'',
+            (project.root / output / "boards/revenue.html").read_text(),
+        )
+        for output in (PUBLIC, INTERNAL)
+    }
+    assert boards == {
+        PUBLIC: [("revenue", '{"revenue": "revenue.html"}')],
+        INTERNAL: [
+            ("revenue", '{"hr/salaries": "salaries.html", "revenue": "revenue.html"}'),
+        ],
+    }
+
+
 def test_a_board_is_framed_with_only_its_scripts_allowed(
     project: DbtProject, monkeypatch: pytest.MonkeyPatch
 ) -> None:

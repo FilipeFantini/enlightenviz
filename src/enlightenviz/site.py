@@ -208,10 +208,12 @@ def _board(chosen: Board, project: Project, view: View, new: Path, page: "_Page"
         )
     (new / "boards").mkdir(exist_ok=True)
     (new / "boards" / f"{slug}.css").write_text(_frame_css(frames), encoding="utf-8")
+    boards = {e.address: Path(view.pages[e.id]).name for e in view.exposures.values() if e.address}
     page(
         "board.html",
         address,
         data.board(view, exposure, frames["light"].drawn_at),
+        boards=boards,
         exposure=exposure,
         project=project,
         frames=frames,
