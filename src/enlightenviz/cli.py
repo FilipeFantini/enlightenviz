@@ -57,7 +57,7 @@ def _build(arguments: argparse.Namespace, outcome: Outcome) -> None:
     if not known.has_catalog:
         notes.append(
             "the columns have no types, because there is no catalog.json. "
-            "`dbt docs generate` writes it; in dbt 2, with --write-catalog"
+            "`dbt docs generate` writes it; in dbt 2, `dbt compile --write-catalog`"
         )
     if found.missing:
         notes.append(f"the site has no test results: {found.missing}")

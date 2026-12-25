@@ -1,0 +1,14 @@
+title = "Jaffle Shop"
+run_results = "target/build_results.json"
+
+[[project]]
+id = "shop"
+title = "Jaffle Shop"
+question = "How is the shop doing?"
+paths = ["models"]
+
+[[site]]
+output = "dist"
+login = false
+projects = ["shop"]
+show = ["paths", "sql"]

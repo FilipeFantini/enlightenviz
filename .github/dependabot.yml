@@ -30,7 +30,7 @@ updates:
 
   # The browsers' image has its version twice: raise the pip line by hand in the same change.
   - package-ecosystem: docker
-    directories: ["/examples/finance", "/tests/browser"]
+    directories: ["/examples/finance", "/tests/browser", "/tests/jaffle-shop"]
     schedule:
       interval: weekly
     cooldown:

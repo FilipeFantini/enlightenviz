@@ -1,0 +1,4 @@
+default:
+  target: dev
+  outputs:
+    dev: {type: duckdb, path: jaffle.duckdb, schema: main}

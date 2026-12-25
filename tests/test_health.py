@@ -1,4 +1,5 @@
 import html
+import json
 import re
 from pathlib import Path
 
@@ -101,6 +102,8 @@ def test_what_was_only_compiled_is_not_a_result(
     assert said in page
     assert "ok" not in page.split()
     assert "Health :" not in text(project, "index.html")
+    data = json.loads((project.root / "dist/public/index.json").read_text())["health"]
+    assert (data["command"], data["ran_at"], data["missing"]) == (None, None, said)
     # The same file, chosen by name, is a mistake in the configuration.
     kept = 'run_results = "target/run_results.json"\n'
     project.config.write_text(kept + project.config.read_text())

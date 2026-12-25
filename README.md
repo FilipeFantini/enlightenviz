@@ -13,7 +13,7 @@ so the information is there, it's just in the dark.
 > on it, is in the [design](docs/design.md).
 
 <p align="center">
-  <img src="docs/table-page.png" alt="A table's page: its description, its lineage from the source to the board, its columns with their types, and the result of each test" width="720">
+  <img src="docs/table-page.png" alt="A table's page: its description, its owner, its lineage from the source to the board, the metrics computed from it, its columns with their types, and the result of each test" width="720">
   <br><sub>A page of the <a href="examples/finance">finance example</a>, with invented data.</sub>
 </p>
 
@@ -52,8 +52,9 @@ dbt build, dbt docs generate, dct render     what you already run
 
 ## Try it
 
-You need Python 3.11 or later, and a project where `dbt docs generate` already ran (in
-dbt 2, with `--write-catalog`, or the columns have no types). The boards are optional.
+You need Python 3.11 or later, and a project where `dbt docs generate` already ran. In dbt 2,
+run `dbt compile --write-catalog` instead, or the columns have no types. The boards are
+optional.
 
 ```
 uv tool install git+https://github.com/FilipeFantini/enlightenviz
