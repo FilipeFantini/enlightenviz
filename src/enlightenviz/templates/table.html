@@ -52,7 +52,7 @@
 {% if table.sql %}
 <h2 id="sql">SQL</h2>
 <pre class="wide" tabindex="0" role="region" aria-label="SQL of {{ table.name }}"><code>{{ table.sql }}</code></pre>
-{% elif "sql" in view.show and table.kind not in ("source", "seed") %}
+{% elif view.hides_sql(table) %}
 <h2 id="sql">SQL</h2>
 <p class="missing">Left out: it names something that this site does not show.</p>
 {% endif %}

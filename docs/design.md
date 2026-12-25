@@ -4,8 +4,10 @@
 new decision of the operator's, not an edit.
 
 **Built so far,** from section 3: the pages of the boards, the tables and the metrics, the
-lineage, the health, the search, the choice of projects for each site, light and dark, `login` and `check`.
-**Not yet:** the JSON next to the pages, and errors as JSON.
+lineage, the health, the search, the JSON next to the pages, errors as JSON, the choice of
+projects for each site, light and dark, `login` and `check`.
+**Not yet:** `jaffle-shop` as the second project, the count and the memory test of section 10,
+and the first release.
 
 ## 1. What this is
 
@@ -202,11 +204,15 @@ farthest are left out and the page says how many.
 
 ## 6. Built for agents
 
-- Errors name the file, the key, the rule and the fix, as text or JSON.
+- Errors name the file, the key, the rule and the fix, as text or JSON. With `--json`, a
+  command prints one JSON document, with what it did and an `error` if there was one.
 - The same input gives the same output, byte for byte, so a change can be
   compared.
 - The site carries its data as JSON next to the pages, so an agent reads what a
-  person sees.
+  person sees. `tables/orders.html` has `tables/orders.json` at its side, and each page
+  names its own file. `index.json` has the projects, their health and the address of
+  every other file; the pages that are lists have no file of their own. The JSON is made
+  from the same selection as the pages (section 7), so it cannot show more than they do.
 
 ## 7. With or without login
 
@@ -233,7 +239,7 @@ index lists every name in it.
 - `login` has no default. Which of the two a site is must be written.
 - `check` exists for the sentence in bold. It must be run on every address that
   reaches the files: a file host often gives a second one that the proxy does
-  not cover. Each page says which of the two its site was declared to be, so `check`
+  not cover. Each page and each JSON file says which of the two its site was declared to be, so `check`
   recognises it, whatever the address. It passes when every page it asks for is refused
   (401, 403, or a page to sign in), and also when a site declared public answers. A page
   that is missing, or of another site, proves nothing, and fails. What it cannot tell is

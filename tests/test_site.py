@@ -111,7 +111,7 @@ def test_only_a_lineage_a_little_wide_shrinks_to_the_page(
     project.model("alone", "finance", [])
     assert run(project, monkeypatch) == 0
     widths = {}
-    for page in (project.root / PUBLIC / "tables").iterdir():
+    for page in (project.root / PUBLIC / "tables").glob("*.html"):
         found = re.search(r'<svg( class="fit")? width="([\d.]+)"', page.read_text())
         assert found
         widths[page.stem] = (float(found[2]), bool(found[1]))
