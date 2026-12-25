@@ -57,10 +57,11 @@ These live on GitHub, not in a file. They are listed so that a change to them is
 | Setting | State |
 |---|---|
 | Ruleset on `main` | Pull request, the five required checks, and review threads resolved; no force push, no deletion, nobody bypasses it |
+| Pages | Published by the workflow `demo`, only from `main` |
 | Merge | Squash only, auto-merge allowed; the branch is deleted |
 | Secret scanning, push protection | On |
 | Dependabot | Alerts and security updates on; [weekly updates](.github/dependabot.yml) of the actions, the Python packages and the images of the Dockerfiles |
 | CodeQL default setup | On, for the workflows |
 | Private vulnerability reporting | On |
-| Actions | Pinned by full commit; the token only reads, except that `agent review` comments on pull requests; a run from any outside contributor waits for approval, except `agent review`, which stops at a fork |
+| Actions | Pinned by full commit; the token only reads, except that `agent review` comments on pull requests and `demo` publishes to Pages; a run from any outside contributor waits for approval, except `agent review`, which stops at a fork |
 | Actions policy | `pull_request_target`, which GitHub blocks in public repositories, is allowed for `agent-review.yml` alone |

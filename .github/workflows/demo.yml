@@ -1,0 +1,47 @@
+name: demo
+
+# The finance example, published at https://filipefantini.github.io/enlightenviz/
+# after each change to main. dev/example.sh also counts what is in it and opens it
+# in three browsers, so a site that fails there is not published.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+# A publication that started is finished; of those waiting, only the last one runs.
+concurrency:
+  group: demo
+
+jobs:
+  build:
+    name: build the demo
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: dev/example.sh
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: examples/finance/dist/public
+
+  # The only job that can publish. It runs no code of this repository.
+  publish:
+    name: publish the demo
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write # proves to Pages which workflow made the site
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
