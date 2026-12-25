@@ -50,6 +50,34 @@ def test_a_package_has_no_path_in_this_project(project: DbtProject) -> None:
     assert dbt.read(project.root / "target").tables["model.other.theirs"].path is None
 
 
+@pytest.mark.parametrize(
+    ("group", "meta", "owner"),
+    [
+        ({"name": "Ana", "email": "ana@x.test"}, "Rui", dbt.Owner("Ana", "ana@x.test")),
+        (
+            {"name": None, "email": ["a@x.test", "b@x.test"]},
+            None,
+            dbt.Owner("", "a@x.test, b@x.test"),
+        ),
+        (None, "Rui", dbt.Owner("Rui", "")),
+        (None, "rui@x.test", dbt.Owner("", "rui@x.test")),
+        (None, {"name": "rui@x.test"}, dbt.Owner("", "rui@x.test")),
+        (None, None, None),
+        (None, 7, None),
+    ],
+)
+def test_an_owner_is_the_groups_or_the_one_in_meta(
+    project: DbtProject, group: object, meta: object, owner: dbt.Owner | None
+) -> None:
+    node = project.model("orders", "finance", [])
+    node["config"]["meta"] = {"owner": meta} if meta else {}
+    if group:
+        node["group"] = "sales"
+        project.manifest["groups"]["group.shop.sales"] = {"name": "sales", "owner": group}
+    project.write()
+    assert dbt.read(project.root / "target").tables[ORDERS].owner == owner
+
+
 def test_another_version_is_refused(project: DbtProject) -> None:
     project.manifest["metadata"]["dbt_schema_version"] = "https://schemas.getdbt.com/v13.json"
     project.write()

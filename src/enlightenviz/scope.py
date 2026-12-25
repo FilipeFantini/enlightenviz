@@ -7,7 +7,7 @@ from dataclasses import dataclass, replace
 
 from enlightenviz import health
 from enlightenviz.config import Board, Project, Site
-from enlightenviz.dbt import Check, Dbt, Exposure, Table
+from enlightenviz.dbt import Check, Dbt, Exposure, Owner, Table
 from enlightenviz.errors import BuildError
 from enlightenviz.health import Health
 
@@ -32,6 +32,7 @@ class ProjectHealth:
 @dataclass(frozen=True)
 class View:
     login: bool
+    show: frozenset[str]
     projects: tuple[Project, ...]
     tables: Mapping[str, Table]
     # Table ids by project id.
@@ -57,8 +58,10 @@ class View:
 def view(site: Site, dbt: Dbt, everything: Health) -> View:
     tables_of = {project.id: _tables_of(project, dbt) for project in site.projects}
     shown = {table_id for ids in tables_of.values() for table_id in ids}
-    tables = {i: table for i, table in dbt.tables.items() if i in shown}
-    exposures = {b.name: _exposure(b, dbt) for project in site.projects for b in project.boards}
+    tables = {i: _allowed(t, site, dbt, shown) for i, t in dbt.tables.items() if i in shown}
+    exposures = {
+        b.name: _exposure(b, site, dbt) for project in site.projects for b in project.boards
+    }
 
     reads = {table.id: table.parents for table in tables.values()}
     reads |= {exposure.id: exposure.parents for exposure in exposures.values()}
@@ -92,6 +95,7 @@ def view(site: Site, dbt: Dbt, everything: Health) -> View:
         health_of = {p: _project_health(found, checks, seen) for p, found in tables_of.items()}
     return View(
         login=site.login,
+        show=site.show,
         projects=site.projects,
         tables=tables,
         tables_of=tables_of,
@@ -187,14 +191,32 @@ def _tables_of(project: Project, dbt: Dbt) -> tuple[str, ...]:
     return tuple(sorted(found, key=lambda i: dbt.tables[i].name))
 
 
-def _exposure(chosen: Board, dbt: Dbt) -> Exposure:
+def _allowed(table: Table, site: Site, dbt: Dbt, shown: set[str]) -> Table:
+    """Leave out what the site did not ask for, and any SQL that names a table it does not show."""
+    named = all(parent in shown for parent in table.parents if parent in dbt.tables)
+    return replace(
+        table,
+        path=table.path if "paths" in site.show else None,
+        owner=_without_email(table.owner, site),
+        sql=table.sql if "sql" in site.show and named else "",
+    )
+
+
+def _without_email(owner: Owner | None, site: Site) -> Owner | None:
+    if owner is None or "emails" in site.show:
+        return owner
+    return Owner(owner.name, "") if owner.name else None
+
+
+def _exposure(chosen: Board, site: Site, dbt: Dbt) -> Exposure:
     if chosen.name not in dbt.exposures:
         raise BuildError(
             f"board {chosen.name}",
             "dbt has no exposure with this name",
             "run `dct exposures` and then `dbt docs generate`",
         )
-    return dbt.exposures[chosen.name]
+    exposure = dbt.exposures[chosen.name]
+    return replace(exposure, owner=_without_email(exposure.owner, site))
 
 
 def _addresses(directory: str, names: Mapping[str, str]) -> Iterable[tuple[str, str]]:

@@ -1,11 +1,13 @@
 {% extends "base.html" %}
-{% from "state.html" import state %}
+{% from "macros.html" import owned, state %}
 {% set section = "tables" %}
 {% block title %}{{ table.name }}{% endblock %}
 {% block content %}
 <p class="above">{% for project in projects %}<a href="{{ root }}tables.html#{{ project.id }}">{{ project.title }}</a>{{ ", " if not loop.last }}{% endfor %} · {{ table.kind }}</p>
 <h1>{{ table.name }}</h1>
 {{ table.description|prose or "<p class=\"missing\">No description in dbt.</p>"|safe }}
+{% if table.owner or table.path %}<p class="missing">{% if table.owner %}Owner: {{ owned(table.owner) }}{% endif %}{{ " · " if table.owner and table.path }}{% if table.path %}<code>{{ table.path }}</code>{% endif %}</p>{% endif %}
+
 <div class="lineage" role="region" aria-label="Lineage of {{ table.name }}" tabindex="0">
 {# A drawing a little wider than the page shrinks to it; a much wider one would be unreadable, and scrolls. #}
 <svg{{ " class=\"fit\""|safe if drawing.width <= 1260 }} width="{{ "%g"|format(drawing.width) }}" height="{{ "%g"|format(drawing.height) }}" viewBox="0 0 {{ "%g %g"|format(drawing.width, drawing.height) }}" role="group" aria-label="What {{ table.name }} reads, on the left, and what reads it, on the right">
@@ -62,5 +64,12 @@
 </tbody>
 </table>
 </div>
+{% endif %}
+{% if table.sql %}
+<h2 id="sql">SQL</h2>
+<pre class="wide" tabindex="0" role="region" aria-label="SQL of {{ table.name }}"><code>{{ table.sql }}</code></pre>
+{% elif "sql" in view.show and view.unseen[table.id] %}
+<h2 id="sql">SQL</h2>
+<p class="missing">Left out: it names a table that this site does not show.</p>
 {% endif %}
 {% endblock %}

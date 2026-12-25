@@ -71,6 +71,7 @@ class DbtProject:
             "sources": {},
             "exposures": {},
             "unit_tests": {},
+            "groups": {},
         }
         self.results: dict[str, Any] | None = {
             "metadata": {
@@ -105,7 +106,9 @@ class DbtProject:
             "resource_type": "model",
             "package_name": package,
             "original_file_path": f"models/{directory}/{name}.sql",
-            "config": {"materialized": "table"},
+            "config": {"materialized": "table", "meta": {}},
+            "group": None,
+            "raw_code": "select 1\n" + "\n".join(f"-- {parent}" for parent in parents),
             "description": f"About {name}.",
             "columns": {},
             "depends_on": {"macros": [], "nodes": parents},
@@ -122,6 +125,7 @@ class DbtProject:
             "resource_type": "source",
             "package_name": "shop",
             "original_file_path": file,
+            "config": {"meta": {}},
             "description": "",
             "columns": {},
         }
@@ -131,6 +135,7 @@ class DbtProject:
             "unique_id": f"exposure.shop.{name}",
             "name": name,
             "label": name.title(),
+            "owner": {"name": "Finance", "email": None},
             "description": "",
             "depends_on": {"macros": [], "nodes": parents},
         }

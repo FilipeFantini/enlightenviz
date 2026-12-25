@@ -50,6 +50,8 @@ h1 { margin: 0; font-size: 25px; line-height: 1.2; letter-spacing: -.01em; overf
 h2 { margin: 28px 0 0; font-size: 17px; }
 p { max-width: 65ch; margin: 8px 0; }
 code { font-size: .9em; background: var(--soft); padding: 1px 4px; border-radius: 4px; }
+pre { margin: 12px 0; padding: 14px 16px; background: var(--soft); border-radius: 8px; font-size: 13px; }
+pre code { padding: 0; background: none; font-size: inherit; }
 section { padding-top: 28px; }
 section h2 { margin-top: 0; }
 time { white-space: nowrap; }

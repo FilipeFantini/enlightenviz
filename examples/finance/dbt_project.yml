@@ -6,6 +6,8 @@ seeds:
     +schema: erp
 models:
   finance:
+    +meta:
+      owner: Finance
     staging:
       +materialized: view
     marts:

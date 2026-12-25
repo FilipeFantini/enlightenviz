@@ -46,6 +46,7 @@ def test_paths_start_at_the_file(tmp_path: Path) -> None:
         (PROJECT + SITE + "colour = 1\n", "unknown key `colour`"),
         (PROJECT + SITE.replace("login = false", ""), "`login` must be true or false"),
         (PROJECT + SITE.replace('["a"]', '"all"'), "a project added later would be public"),
+        (PROJECT + SITE + 'show = ["sql", "data"]\n', "`show` cannot have `data`"),
         (PROJECT + SITE.replace('["a"]', '"a"'), "`projects` must be a list"),
         ("title = 1\n" + PROJECT + SITE, "`title` must be a text"),
         (PROJECT.replace('"a"', '"A b"') + SITE, "used in addresses"),

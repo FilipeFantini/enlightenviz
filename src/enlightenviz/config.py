@@ -9,6 +9,8 @@ from typing import Any
 
 from enlightenviz.errors import BuildError
 
+SHOWABLE = ("emails", "paths", "sql")
+
 
 @dataclass(frozen=True)
 class Board:
@@ -32,6 +34,8 @@ class Site:
     output: Path
     login: bool
     projects: tuple[Project, ...]
+    # What is left out unless it is asked for, of SHOWABLE.
+    show: frozenset[str]
 
 
 @dataclass(frozen=True)
@@ -71,6 +75,9 @@ class _Table:
                 self.where, f"`{key}` must be a list of texts", f'write {key} = ["..."]'
             )
         return tuple(value)
+
+    def optional_texts(self, key: str) -> tuple[str, ...]:
+        return self.texts(key) if key in self._values else ()
 
     def texts_or(self, key: str, word: str) -> tuple[str, ...] | str:
         """Read a list of texts, or the one word that may take its place."""
@@ -164,8 +171,15 @@ def _site(table: _Table, root: Path, projects: Mapping[str, Project]) -> Site:
                 f"there is no project `{project_id}`",
                 f"use one of: {', '.join(projects)}",
             )
+    show = table.optional_texts("show")
+    for name in show:
+        if name not in SHOWABLE:
+            raise BuildError(
+                table.where, f"`show` cannot have `{name}`", f"use any of: {', '.join(SHOWABLE)}"
+            )
     table.done()
-    return Site(output, login, tuple(projects[project_id] for project_id in chosen))
+    chosen_projects = tuple(projects[project_id] for project_id in chosen)
+    return Site(output, login, chosen_projects, frozenset(show))
 
 
 def _refuse_repeated(where: str, what: str, names: list[str]) -> None:
