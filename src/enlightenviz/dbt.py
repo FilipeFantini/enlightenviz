@@ -29,7 +29,7 @@ class Table:
     description: str
     columns: tuple[Column, ...]
     parents: tuple[str, ...]
-    # Where its file is in the dbt project; None for a source and for a package's table.
+    # The file that declares it in the dbt project; None if a package does.
     path: PurePosixPath | None
 
 
@@ -133,7 +133,7 @@ def _columns(
 def _table(node: Mapping[str, Any], columns: tuple[Column, ...], project: str) -> Table:
     kind = node["resource_type"]
     is_source = kind == "source"
-    ours = not is_source and node["package_name"] == project
+    ours = node["package_name"] == project
     return Table(
         id=node["unique_id"],
         name=f"{node['source_name']}.{node['name']}" if is_source else node["name"],

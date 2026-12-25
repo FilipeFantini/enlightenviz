@@ -6,7 +6,8 @@
 <h1>{{ table.name }}</h1>
 {{ table.description|prose or "<p class=\"missing\">No description in dbt.</p>"|safe }}
 <div class="lineage" role="region" aria-label="Lineage of {{ table.name }}" tabindex="0">
-<svg width="{{ "%g"|format(drawing.width) }}" height="{{ "%g"|format(drawing.height) }}" role="group" aria-label="What {{ table.name }} reads, on the left, and what reads it, on the right">
+{# A drawing a little wider than the page shrinks to it; a much wider one would be unreadable, and scrolls. #}
+<svg{{ " class=\"fit\""|safe if drawing.width <= 1260 }} width="{{ "%g"|format(drawing.width) }}" height="{{ "%g"|format(drawing.height) }}" viewBox="0 0 {{ "%g %g"|format(drawing.width, drawing.height) }}" role="group" aria-label="What {{ table.name }} reads, on the left, and what reads it, on the right">
 {% for line in drawing.lines %}
 {% if line.lit %}
 <path class="edge" d="{{ line.path }}"/><path class="lit" d="{{ line.path }}"/>

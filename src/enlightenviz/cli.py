@@ -20,6 +20,11 @@ def main() -> int:
         return 1
     for result in written:
         print(f"{result.output}: boards {result.boards}, tables {result.tables}")
-        for note in result.notes:
-            print(f"note: {note}", file=sys.stderr)
+        if result.left_out:
+            names = ", ".join(result.left_out)
+            print(
+                f"note: {result.output} leaves out boards that read its tables: {names}. "
+                "A [[project.board]] publishes one",
+                file=sys.stderr,
+            )
     return 0

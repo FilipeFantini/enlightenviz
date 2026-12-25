@@ -17,6 +17,15 @@ _POLICY = (
     "img-src data:; font-src data:; base-uri 'none'; form-action 'none'"
 )
 
+# A link asks for a new tab, which the sandbox refuses. Without this, a click would take the
+# frame itself elsewhere, and leave an error in the board's place. Not a <base>: Chromium
+# ignores it for a link inside an SVG, which is where dbt Charts writes them.
+_LINKS = (
+    '<script>addEventListener("click",(event)=>{const link=event.target.closest("a");'
+    'if(link&&!(link.getAttribute("href")||"").startsWith("#"))'
+    'link.setAttribute("target","_blank")},true)</script>'
+)
+
 
 @dataclass(frozen=True)
 class Drawing:
@@ -59,6 +68,7 @@ def isolated(drawing: Drawing, page: str) -> str:
     added = (
         f'<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="{_POLICY}">'
         f'<script>if(self===top){{stop();location.replace("{page}")}}</script>'
+        f"{_LINKS}"
     )
     return drawing.html[: start.end()] + added + drawing.html[start.end() :]
 

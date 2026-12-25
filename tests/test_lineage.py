@@ -77,3 +77,10 @@ def test_a_large_random_project_keeps_the_rules() -> None:
 def test_the_same_project_gives_the_same_drawing() -> None:
     edges = [("a", "c"), ("b", "c"), ("c", "d"), ("c", "e"), ("a", "b")]
     assert draw("c", edges) == draw("c", edges[::-1])
+
+
+def test_a_name_in_capitals_gets_a_wider_box() -> None:
+    small, large = (
+        draw(name, []).boxes[0].width for name in ("customer_accounts", "CUSTOMER_ACCOUNTS")
+    )
+    assert large > small

@@ -98,7 +98,7 @@ class DbtProject:
         self.manifest["nodes"][node["unique_id"]] = node
         return node
 
-    def source(self, source: str, name: str) -> None:
+    def source(self, source: str, name: str, *, file: str = "models/sources.yml") -> None:
         unique_id = f"source.shop.{source}.{name}"
         self.manifest["sources"][unique_id] = {
             "unique_id": unique_id,
@@ -106,7 +106,7 @@ class DbtProject:
             "name": name,
             "resource_type": "source",
             "package_name": "shop",
-            "original_file_path": "models/sources.yml",
+            "original_file_path": file,
             "description": "",
             "columns": {},
         }
