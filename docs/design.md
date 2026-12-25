@@ -115,18 +115,18 @@ enlightenviz build   -> dist/public/       to a public file host
 A sketch of the configuration, to be settled by the first slice:
 
 ```toml
-title = "Lagom"
+title = "EnlightenViz"        # the name at the top of every page
 
 [[project]]
-id = "seismic"
-title = "Earthquakes"
-question = "Where, how deep and how strong were the last 30 days?"
-models = "marts/seismic"
+id = "finance"
+title = "Finance"
+question = "How much did we invoice, and how much is still to be paid?"
+models = "marts/finance"
 
 [[site]]
 output = "dist/public"
 login = false
-projects = ["seismic"]
+projects = ["finance"]
 
 [[site]]
 output = "dist/internal"
